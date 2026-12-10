@@ -171,10 +171,91 @@ def tag_agency(*names):
         if any(k in s for k in keys): return tag
     return ""
 
-def rec(source, via, title, url, agency, amount, deadline, posted, kind, rid):
+def blank(v):
+    s = clean(str(v or ""))
+    return "" if s.lower() in {"", "-", "없음", "해당없음", "null", "none"} else s
+
+def flag(v):
+    return str(v or "").strip().upper() == "Y"
+
+def add_tag(tags, tag):
+    if tag and tag not in tags:
+        tags.append(tag)
+
+def page_fields(text):
+    """게시판 본문에 적힌 값만 읽는다. 없는 항목은 비워 두고 추정하지 않는다."""
+    notice_no = ""
+    m = re.search(r"입찰공고번호\s*[:：]\s*([A-Za-z0-9]+(?:\s*-\s*\d+)?)", text or "")
+    if m:
+        notice_no = re.sub(r"\s+", "", m.group(1))
+    contract = ""
+    m = re.search(r"(?<![\w가-힣])계약방법\s*[:：]\s*([^○◇\n]{1,40})", text or "")
+    if m:
+        contract = clean(m.group(1)).strip(" -/")
+    limits = []
+    src = text or ""
+    i = src.rfind("아래의 입찰참가자격")
+    if i < 0:
+        i = src.rfind("3. 입찰참가자격")
+    if i >= 0:
+        sec = src[i:i + 1600]
+        if re.search(r"중소기업자|중소기업[ㆍ·]소상공인|중소기업자간", sec):
+            add_tag(limits, "중소기업")
+        if re.search(r"지역\s*제한|참가가능지역", sec):
+            add_tag(limits, "지역제한")
+        if re.search(r"실적\s*제한|유사실적", sec):
+            add_tag(limits, "실적")
+        if "여성기업" in sec:
+            add_tag(limits, "여성기업")
+        if "장애인기업" in sec or "장애인표준사업장" in sec:
+            add_tag(limits, "장애인기업")
+    return {"notice_no": notice_no, "contract": contract, "limits": limits}
+
+def g2b_limits(it):
+    tags = []
+    region = blank(it.get("prtcptLmtRgnNm"))
+    if region:
+        add_tag(tags, "지역제한")
+    if flag(it.get("cmmnSpldmdCorpRgnLmtYn")):
+        add_tag(tags, "지역제한")
+    if any(blank(it.get(f"jntcontrctDutyRgnNm{i}")) for i in (1, 2, 3)):
+        add_tag(tags, "지역제한")
+    if flag(it.get("dsgntCmptYn")):
+        add_tag(tags, "지명")
+    if flag(it.get("arsltCmptYn")):
+        add_tag(tags, "실적")
+    lic = blank(it.get("lcnsLmtNm"))
+    if lic:
+        if "중소" in lic:
+            add_tag(tags, "중소기업")
+        if "지역" in lic:
+            add_tag(tags, "지역제한")
+        if "여성" in lic:
+            add_tag(tags, "여성기업")
+        if "장애인" in lic:
+            add_tag(tags, "장애인기업")
+    return tags
+
+def d2b_limits(it):
+    tags = []
+    if blank(it.get("areaLmttList")):
+        add_tag(tags, "지역제한")
+    lic = blank(it.get("lcnsLmttList"))
+    if lic:
+        add_tag(tags, "면허제한")
+        if "중소" in lic:
+            add_tag(tags, "중소기업")
+    return tags
+
+def rec(source, via, title, url, agency, amount, deadline, posted, kind, rid, notice_no="", contract="", limits=None):
+    kind = kind or ""
+    prespec = kind.startswith("사전규격")
+    if prespec:
+        kind = "사전규격"
     return {"id": rid, "source": source, "via": via, "구분": kind, "title": strip_prefix(clean(title)),
             "url": url, "agency": agency, "amount": amount or "미기재", "deadline": deadline,
-            "posted": posted}
+            "posted": posted, "notice_no": notice_no or "", "contract": contract or "",
+            "limits": list(limits or []), "prespec": prespec}
 
 def get(url, tries=2, **kw):
     for i in range(tries):
@@ -189,12 +270,15 @@ def recent(posted):
     return d is None or d >= NOW - timedelta(days=CFG["lookback_days"])
 
 def detail(key, url_or_fn):
-    if key in DETAIL_CACHE: return DETAIL_CACHE[key]
+    cached = DETAIL_CACHE.get(key)
+    if isinstance(cached, dict) and "notice_no" in cached and "err" not in cached:
+        return cached
     try:
         t = url_or_fn() if callable(url_or_fn) else text_of(get(url_or_fn).text)
-        info = {"deadline": find_deadline(t), "amount": find_amount(t)}
+        fields = page_fields(t)
+        info = {"deadline": find_deadline(t), "amount": find_amount(t), **fields}
     except Exception as e:
-        return {"deadline": "", "amount": "", "err": redact(str(e))[:80]}  # 실패는 캐시하지 않음(다음 실행에 재시도)
+        return {"deadline": "", "amount": "", "notice_no": "", "contract": "", "limits": [], "err": redact(str(e))[:80]}
     DETAIL_CACHE[key] = info
     return info
 
@@ -299,9 +383,37 @@ def src_g2b():
             kind = kind_of(("재공고 " if "재공고" in nk else "") + ("정정 " if "변경" in nk else "") + title, busi)
             agency = dm if dm and dm != inst else inst
             if dm and inst and dm != inst: agency = f"{dm} (공고: {inst})"
+            no, odr = it.get("bidNtceNo") or "", it.get("bidNtceOrd") or ""
+            notice_no = f"{no}-{odr}" if no and odr else no
             r = rec(tag or "나라장터", "나라장터 API", title, it.get("bidNtceDtlUrl") or "https://www.g2b.go.kr/", agency, amt,
-                    parse_dt(it.get("bidClseDt", "")), parse_dt(it.get("bidNtceDt", "")), kind, f"g2b-{it.get('bidNtceNo')}-{it.get('bidNtceOrd')}")
+                    parse_dt(it.get("bidClseDt", "")), parse_dt(it.get("bidNtceDt", "")), kind, f"g2b-{no}-{odr}",
+                    notice_no, blank(it.get("cntrctCnclsMthdNm")), g2b_limits(it))
             out.append(r)
+    return out
+
+def src_prespec():
+    """나라장터 사전규격(data.go.kr 15129437). 용역·물품만, 본공고와 같은 기관/국방 필터."""
+    base = "https://apis.data.go.kr/1230000/ao/HrcspSsstndrdInfoService"
+    bg = (NOW - timedelta(days=CFG["lookback_days"])).strftime("%Y%m%d0000"); ed = NOW.strftime("%Y%m%d%H%M")
+    out = []
+    for op, busi in (("getPublicPrcureThngInfoServc", "용역"), ("getPublicPrcureThngInfoThng", "물품")):
+        for it in api_items(f"{base}/{op}", {"inqryDiv": 1, "inqryBgnDt": bg, "inqryEndDt": ed}):
+            title = it.get("prdctClsfcNoNm") or ""
+            inst = it.get("orderInsttNm") or ""
+            dm = it.get("rlDminsttNm") or ""
+            tag = tag_agency(inst, dm)
+            if CFG.get("g2b_require_defense_or_target") and not tag and not any(k in (inst + dm + title) for k in CFG["defense_keywords"]):
+                continue
+            agency = dm if dm and dm != inst else (inst or dm)
+            if dm and inst and dm != inst:
+                agency = f"{dm} (공고: {inst})"
+            url = next((u for i in range(1, 6) if str(u := it.get(f"specDocFileUrl{i}") or "").startswith("http")), "https://www.g2b.go.kr/")
+            rid = it.get("bfSpecRgstNo") or ""
+            if not rid:
+                continue
+            out.append(rec(tag or "나라장터", "나라장터 사전규격 API", title, url, agency, fmt_amount(it.get("asignBdgtAmt") or 0),
+                           parse_dt(it.get("opninRgstClseDt") or ""), parse_dt(it.get("rgstDt") or ""), "사전규격 " + busi,
+                           f"spec-{rid}", rid, "", []))
     return out
 
 def src_d2b():
@@ -316,7 +428,8 @@ def src_d2b():
         kind = kind_of(("재공고 " if "재공고" in it.get("pblancSe", "") else "") + ("정정 " if "정정" in it.get("pblancSe", "") else "") + title, busi)
         dl = parse_dt(it.get("biddocPresentnClosDt") or it.get("bidPartcptRegistClosDt") or "")
         out.append(rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", f"{ornt} (국방전자조달)", fmt_amount(it.get("bsicExpt") or 0),
-                       dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}"))
+                       dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
+                       blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it)))
     return out
 
 # ---------- 실행 ----------
@@ -343,7 +456,7 @@ def sort_key(r):
 
 def main():
     jobs = {"site:" + k: v for k, v in SITE.items()}
-    jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b
+    jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs["api:사전규격"] = src_prespec
     for k, u in PROBE.items(): jobs["probe:" + k] = probe(u)
     results = {}
     with cf.ThreadPoolExecutor(12) as ex:
@@ -368,23 +481,27 @@ def main():
             src, via, title, url, agency, posted, rid = v
             key = rid
             info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
-            return rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid)
+            return rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
+                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [])
         with cf.ThreadPoolExecutor(6) as ex: site_recs += list(ex.map(build, cand))
         results["site:" + name] = ("ok", val, len(cand))
 
     api_recs = []
-    for name in ("api:나라장터", "api:국방전자조달"):
+    for name in ("api:나라장터", "api:국방전자조달", "api:사전규격"):
         st, val = results[name][:2]
         if st == "ok": api_recs += [r for r in val if ict_match(r["title"]) and not excluded(r["title"])]
 
-    # 중복 제거 (같은 사업명: 마감일 있는 쪽 우선, 링크는 API 우선)
+    # 중복 제거. 사전규격은 본공고와 같은 제목이어도 별도 행으로 둔다.
     merged = {}
     for r in api_recs + site_recs:
-        k = norm(r["title"])
+        k = ("pre:" if r.get("prespec") else "bid:") + norm(r["title"])
         if k in merged:
             o = merged[k]
             if not o["deadline"] and r["deadline"]: o["deadline"] = r["deadline"]
             if o["amount"] == "미기재" and r["amount"] != "미기재": o["amount"] = r["amount"]
+            if not o.get("notice_no") and r.get("notice_no"): o["notice_no"] = r["notice_no"]
+            if not o.get("contract") and r.get("contract"): o["contract"] = r["contract"]
+            if not o.get("limits") and r.get("limits"): o["limits"] = r["limits"]
             continue
         merged[k] = dict(r)
     recs = list(merged.values())
@@ -408,7 +525,7 @@ def main():
     save("detail_cache.json", dict(sorted(DETAIL_CACHE.items())))
 
     # 기관별 상태
-    api_g = results["api:나라장터"]; api_d = results["api:국방전자조달"]
+    api_g = results["api:나라장터"]; api_d = results["api:국방전자조달"]; api_p = results["api:사전규격"]
     G2B_COVER = ("나라장터", "조달청 서울", "ADD", "국기연", "기품원", "국방부", "IITP", "NIA", "NIPA", "KEIT")
     D2B_COVER = ("국방전자조달", "방위사업청", "군수사", "ADD", "국기연", "기품원", "국방부")
     EXTRA = {"국기연": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시)",
@@ -417,7 +534,8 @@ def main():
              "국방부": "국방부 직할 부대·기관 공고를 기관명으로 분류"}
     per = []
     for s in ORDER:
-        n = sum(1 for r in keep if r["source"] == s)
+        n = sum(1 for r in keep if r["source"] == s and not r.get("prespec"))
+        n_pre = sum(1 for r in keep if r["source"] == s and r.get("prespec"))
         notes, site_ok = [], False
         if s in SITE:
             x = results["site:" + s]
@@ -428,7 +546,9 @@ def main():
             notes.append("기관 사이트 직접 접속 불가")
         if s in EXTRA: notes.append(EXTRA[s])
         apis = []
-        if s in G2B_COVER: apis.append((api_g, "나라장터"))
+        if s in G2B_COVER:
+            apis.append((api_g, "나라장터"))
+            apis.append((api_p, "사전규격"))
         if s in D2B_COVER: apis.append((api_d, "국방전자조달"))
         api_ok = any(x[0] == "ok" for x, _ in apis)
         if apis: notes.extend(api_note(x, nm) for x, nm in apis)
@@ -439,10 +559,15 @@ def main():
             st = KEY_WAIT
         else:
             st = "error"
-        per.append({"source": s, "status": st, "count": n, "note": " · ".join(dict.fromkeys(notes))})
+        if n_pre:
+            notes.append(f"사전규격 {n_pre}건")
+        per.append({"source": s, "status": st, "count": n, "prespec": n_pre, "note": " · ".join(dict.fromkeys(notes))})
 
+    bids = [r for r in keep if not r.get("prespec")]
+    specs = [r for r in keep if r.get("prespec")]
     out = {"updated": NOW.strftime("%Y-%m-%d %H:%M"), "updated_tz": "KST", "first_run": first_run,
-           "total": len(keep), "new": sum(r["is_new"] for r in keep), "closing_soon": sum(r["closing_soon"] for r in keep),
+           "total": len(bids), "prespec": len(specs), "new": sum(r["is_new"] for r in bids),
+           "closing_soon": sum(r["closing_soon"] for r in bids),
            "sources": per, "notices": keep}
     blob = json.dumps(out, ensure_ascii=False)
     key = service_key()
@@ -453,7 +578,7 @@ def main():
 
     waiting = [p["source"] for p in per if p["status"] == KEY_WAIT]
     failed = [p["source"] for p in per if p["status"] == "error"]
-    print(f"[{out['updated']} KST] 수집 {len(keep)}건 · 신규 {out['new']}건 · 3일 내 마감 {out['closing_soon']}건")
+    print(f"[{out['updated']} KST] 본공고 {len(bids)}건 · 사전규격 {len(specs)}건 · 신규 {out['new']}건 · 3일 내 마감 {out['closing_soon']}건")
     for p in per:
         print(f"  - {p['source']}: {p['status']} ({p['count']}) {p['note']}")
     print("API 키 대기: " + (", ".join(waiting) if waiting else "없음"))

@@ -4,34 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="방위사업청, 국방부, 나라장터, 국방전자조달과 ICT 전문기관의 입찰공고를 평일 하루 두 번 모읍니다.">
-  <meta name="theme-color" content="#12304f">
+  <meta name="theme-color" content="#f6f8fb">
   <meta property="og:title" content="국방·ICT 입찰공고 모니터링">
   <meta property="og:description" content="방위사업청, 국방부, 나라장터, 국방전자조달과 ICT 전문기관의 열린 공고를 한 페이지에서 봅니다.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://zl2su.github.io/Bid_monitor/">
   <title>국방·ICT 입찰공고 모니터링</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
-  <header class="hero">
-    <div class="wrap">
-      <p class="eyebrow">평일 09:00 · 14:00 KST 자동 갱신</p>
+  <header class="top">
+    <div class="wrap top-row">
       <h1>국방·ICT 입찰공고 모니터링</h1>
-      <p class="lede">방위사업청, 국방부, 나라장터, 국방전자조달과 ICT 전문기관의 열린 공고를 마감일 순으로 모읍니다.</p>
       <p class="updated" id="updated">공고를 불러오는 중입니다.</p>
+      <p class="refresh">평일 09:00 · 14:00 KST 자동 갱신</p>
     </div>
   </header>
-  <main id="main" class="wrap">
-    <p id="banner" class="banner" hidden></p>
-    <section class="stats" id="stats" aria-label="요약"></section>
-
-    <section class="panel" aria-labelledby="list-title">
-      <div class="panel-head">
-        <h2 id="list-title">공고 목록</h2>
-        <p class="hint">D-day는 마감일의 한국시간 날짜로 바로 계산합니다. 3일 안은 붉은색입니다. 좁은 화면에서는 공고번호·게시일·계약방법·참가자격이 접혀 있습니다.</p>
-      </div>
+  <div class="toolbar">
+    <div class="wrap">
       <form id="filters" class="filters" role="search">
         <div class="field grow">
           <label for="q">검색</label>
@@ -43,50 +36,53 @@
             <option value="">전체</option>
           </select>
         </div>
-        <label class="toggle">
-          <input id="soon" type="checkbox">
-          <span>3일 내 마감</span>
-        </label>
-        <label class="toggle">
-          <input id="only-new" type="checkbox">
-          <span>신규만</span>
-        </label>
-        <label class="toggle">
-          <input id="prespec" type="checkbox">
-          <span>사전규격 포함</span>
-        </label>
+        <div class="toggles">
+          <label class="toggle">
+            <input id="soon" type="checkbox">
+            <span>3일 내 마감</span>
+          </label>
+          <label class="toggle">
+            <input id="only-new" type="checkbox">
+            <span>신규만</span>
+          </label>
+          <label class="toggle">
+            <input id="prespec" type="checkbox">
+            <span>사전규격 포함</span>
+          </label>
+        </div>
       </form>
-      <p class="shown" id="shown" aria-live="polite"></p>
-      <div class="table-scroll">
-        <table class="sheet" id="notices">
-          <caption class="visually-hidden">입찰공고. 마감일이 가까운 순입니다.</caption>
-          <thead>
-            <tr>
-              <th scope="col">구분</th>
-              <th scope="col">사업명</th>
-              <th scope="col">공고·수요기관</th>
-              <th scope="col">출처</th>
-              <th scope="col">금액</th>
-              <th scope="col">마감</th>
-              <th scope="col">D-day</th>
-              <th scope="col">공고번호</th>
-              <th scope="col">게시일</th>
-              <th scope="col">계약방법</th>
-              <th scope="col">참가자격 제한</th>
-            </tr>
-          </thead>
-          <tbody id="notice-body"></tbody>
-        </table>
+      <div class="bar-meta">
+        <div class="chips" id="stats" aria-label="요약"></div>
+        <p class="shown" id="shown" aria-live="polite"></p>
       </div>
+    </div>
+  </div>
+  <main id="main" class="wrap">
+    <p id="banner" class="banner" hidden></p>
+    <div class="list-wrap">
+      <table class="sheet" id="notices">
+        <caption class="visually-hidden">입찰공고. 마감이 가까운 순이며, 한국시간 주 단위로 묶여 있습니다.</caption>
+        <thead>
+          <tr>
+            <th scope="col">D-day</th>
+            <th scope="col">사업명</th>
+            <th scope="col" class="num-head">금액</th>
+            <th scope="col">마감</th>
+            <th scope="col"><span class="visually-hidden">상세</span></th>
+          </tr>
+        </thead>
+        <tbody id="notice-body"></tbody>
+      </table>
       <p id="empty" class="empty" hidden>조건에 맞는 공고가 없습니다.</p>
-    </section>
+    </div>
 
-    <section class="panel" aria-labelledby="status-title">
-      <div class="panel-head">
-        <h2 id="status-title">출처별 수집 상태</h2>
-        <p class="hint">상태는 ok, error, API 키 대기 중 하나입니다. 건수는 본공고이고, 사전규격은 따로 셉니다.</p>
-      </div>
-      <div class="table-scroll">
+    <details class="status" id="status-panel">
+      <summary>
+        <span id="status-title">출처별 수집 상태</span>
+        <span class="status-sum" id="status-sum"></span>
+      </summary>
+      <p class="hint">상태는 ok, error, API 키 대기 중 하나입니다. 건수는 본공고이고, 사전규격은 따로 셉니다.</p>
+      <div class="status-scroll">
         <table class="sheet status-sheet">
           <caption class="visually-hidden">출처별 수집 상태</caption>
           <thead>
@@ -101,7 +97,7 @@
           <tbody id="source-body"></tbody>
         </table>
       </div>
-    </section>
+    </details>
   </main>
   <footer class="wrap footer">
     <p>금액이나 마감이 비어 있으면 공고 원문에서 확인해 주세요. IITP는 API 키가 연결되기 전에는 마감과 금액을 게시판 본문에서만 읽습니다.</p>

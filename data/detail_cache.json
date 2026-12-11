@@ -1,0 +1,114 @@
+{
+  "keit-128982": {
+    "deadline": "2026-12-07 11:00",
+    "amount": "",
+    "notice_no": "",
+    "contract": "",
+    "limits": [],
+    "demand": ""
+  },
+  "keit-128985": {
+    "deadline": "",
+    "amount": "",
+    "notice_no": "",
+    "contract": "",
+    "limits": [],
+    "demand": ""
+  },
+  "nia-30250": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "8.6억원",
+    "notice_no": "R26BK01873281-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30252": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "2.0억원",
+    "notice_no": "R26BK01851491-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30253": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "8.8억원",
+    "notice_no": "R26BK01872241-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30255": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "86.4억원",
+    "notice_no": "R26BK01876372-000",
+    "contract": "일반경쟁입찰",
+    "limits": [],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30256": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "17.0억원",
+    "notice_no": "R26BK01876906-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30263": {
+    "deadline": "2026-12-22 10:00",
+    "amount": "29.9억원",
+    "notice_no": "R26BK01882122-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30266": {
+    "deadline": "2026-12-22 10:00",
+    "amount": "14.4억원",
+    "notice_no": "R26BK01887477-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30269": {
+    "deadline": "2026-12-16 10:00",
+    "amount": "8.0억원",
+    "notice_no": "R26BK01880627-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nia-30270": {
+    "deadline": "2026-12-18 10:00",
+    "amount": "2.3억원",
+    "notice_no": "R26BK01881450-000",
+    "contract": "제한경쟁입찰",
+    "limits": [
+      "중소기업"
+    ],
+    "demand": "한국지능정보사회진흥원"
+  },
+  "nipa-17024": {
+    "deadline": "2026-12-15 10:00",
+    "amount": "11.5억원",
+    "notice_no": "R26BK01877027-000",
+    "contract": "일반경쟁입찰",
+    "limits": [],
+    "demand": "정보통신산업진흥원"
+  }
+}

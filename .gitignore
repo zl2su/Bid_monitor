@@ -1,0 +1,13 @@
+# 공공데이터포털 인증키. 저장소에 올리지 않습니다.
+keys.json
+
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+.env
+*.log
+.DS_Store
+data/*.tmp
+site/*.tmp

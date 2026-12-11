@@ -291,10 +291,23 @@
     };
   }
 
+  function compactName(value) {
+    return String(value || "").replace(/\s+/g, "");
+  }
+
+  function agencyLine(notice) {
+    const source = notice.source || "";
+    const agency = String(notice.agency || "").trim();
+    const demand = String(notice.demand || "").trim();
+    const same = compactName(agency) && compactName(agency) === compactName(demand);
+    if (!agency || same) return source || "—";
+    return [agency, source].filter(Boolean).join(" · ");
+  }
+
   function paintClock() {
     const p = kstParts();
     const week = WEEK[p.dow];
-    $("now").textContent = "현재 " + p.m + "월 " + p.d + "일(" + week + ") " + String(p.hh).padStart(2, "0") + ":" + String(p.mm).padStart(2, "0");
+    $("now").textContent = p.m + "월 " + p.d + "일(" + week + ") " + String(p.hh).padStart(2, "0") + ":" + String(p.mm).padStart(2, "0");
   }
 
   function collectedLine(updated, tz) {
@@ -399,7 +412,7 @@
     } else {
       block.append(text("span", title, "name"));
     }
-    block.append(text("div", [notice.agency, notice.source].filter(Boolean).join(" · ") || "—", "agency"));
+    block.append(text("div", agencyLine(notice), "agency"));
     const card = document.createElement("div");
     card.className = "card-grid";
     function pair(label, node) {

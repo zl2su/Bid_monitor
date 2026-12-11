@@ -212,27 +212,58 @@
   }
 
   function detailBox(notice) {
-    const limits = Array.isArray(notice.limits) ? notice.limits.filter(Boolean) : [];
     const box = document.createElement("dl");
     box.className = "facts";
-    [["공고번호", dash(notice.notice_no)], ["게시일", dash(notice.posted)], ["계약방법", dash(notice.contract)]].forEach(([label, value]) => {
-      const wrap = document.createElement("div");
-      wrap.append(text("dt", label), text("dd", value));
-      box.append(wrap);
-    });
-    const qual = document.createElement("div");
-    qual.append(text("dt", "참가자격 제한"));
-    const dd = document.createElement("dd");
-    if (!limits.length) dd.append(text("span", "-"));
-    else {
-      const tags = document.createElement("div");
-      tags.className = "tags";
-      limits.forEach((tag) => tags.append(text("span", tag, "tag")));
-      dd.append(tags);
-    }
-    qual.append(dd);
-    box.append(qual);
+    const wrap = document.createElement("div");
+    wrap.append(text("dt", "공고번호"), text("dd", dash(notice.notice_no)));
+    box.append(wrap);
     return box;
+  }
+
+  function allExpanded() {
+    const items = [...document.querySelectorAll("#notice-body tr.item")];
+    return items.length > 0 && items.every((row) => row.classList.contains("open"));
+  }
+
+  function syncExpandAll() {
+    const button = $("expand-all");
+    if (!button) return;
+    const open = allExpanded();
+    button.textContent = open ? "전체 접기" : "전체 펼치기";
+    button.setAttribute("aria-pressed", open ? "true" : "false");
+  }
+
+  function setAllOpen(open) {
+    document.querySelectorAll("#notice-body tr.item").forEach((row) => {
+      const detail = row.nextElementSibling;
+      const button = row.querySelector(".chev button");
+      row.classList.toggle("open", open);
+      if (detail && detail.classList.contains("detail")) detail.hidden = !open;
+      if (button) {
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        button.setAttribute("aria-label", open ? "상세 접기" : "상세 열기");
+      }
+    });
+    syncExpandAll();
+  }
+
+  function nextRefreshLabel(now) {
+    const week = ["일", "월", "화", "수", "목", "금", "토"];
+    const kst = new Date((now || new Date()).getTime() + 9 * 60 * 60 * 1000);
+    const start = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
+    const nowMinutes = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+    for (let add = 0; add < 14; add++) {
+      const cursor = new Date(start + add * 86400000);
+      const dow = cursor.getUTCDay();
+      if (dow === 0 || dow === 6) continue;
+      for (const hour of [9, 14]) {
+        if (add === 0 && nowMinutes >= hour * 60) continue;
+        const month = cursor.getUTCMonth() + 1;
+        const day = String(cursor.getUTCDate()).padStart(2, "0");
+        return month + "-" + day + "(" + week[dow] + ") " + String(hour).padStart(2, "0") + ":00";
+      }
+    }
+    return "";
   }
 
   function renderNotices(data) {
@@ -272,6 +303,7 @@
       body.append(head);
       rows.forEach((notice) => body.append(rowPair(notice)));
     });
+    syncExpandAll();
   }
 
   function rowPair(notice) {
@@ -307,8 +339,20 @@
     } else {
       block.append(text("span", title, "name"));
     }
-    const agency = [notice.agency, notice.source].filter(Boolean).join(" · ");
-    block.append(text("div", agency || "—", "agency"));
+    const line = document.createElement("div");
+    line.className = "agency";
+    line.append(document.createTextNode([notice.agency, notice.source].filter(Boolean).join(" · ") || "—"));
+    if (notice.posted) line.append(text("span", "게시 " + notice.posted, "posted"));
+    block.append(line);
+    const tags = document.createElement("div");
+    tags.className = "meta-tags";
+    const contract = String(notice.contract || "").trim();
+    if (contract && contract !== "-") tags.append(text("span", contract, "tag tag-method"));
+    (Array.isArray(notice.limits) ? notice.limits : []).forEach((tag) => {
+      const value = String(tag || "").trim();
+      if (value && value !== "-") tags.append(text("span", value, "tag"));
+    });
+    if (tags.childNodes.length) block.append(tags);
     titleCell.append(block);
 
     const amt = document.createElement("td");
@@ -342,6 +386,7 @@
       detail.hidden = !open;
       button.setAttribute("aria-expanded", open ? "true" : "false");
       button.setAttribute("aria-label", open ? "상세 접기" : "상세 열기");
+      syncExpandAll();
     }
     button.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -384,7 +429,8 @@
     const data = state.data;
     if (!data) return;
     const tz = data.updated_tz || "KST";
-    $("updated").textContent = data.updated ? "마지막 갱신 " + data.updated + " " + tz : "갱신 시각 없음";
+    $("updated").textContent = data.updated ? "마지막 업데이트: " + data.updated + " " + tz : "마지막 업데이트: 없음";
+    $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
     renderBanner(data);
     renderStats(data);
     renderNotices(data);
@@ -392,7 +438,8 @@
   }
 
   function showError(message) {
-    $("updated").textContent = "데이터를 불러오지 못했습니다.";
+    $("updated").textContent = "마지막 업데이트: 데이터를 불러오지 못했습니다.";
+    $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
     $("shown").textContent = "";
     $("empty").hidden = false;
     $("empty").textContent = message;
@@ -416,5 +463,7 @@
   $("filters").addEventListener("input", render);
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
+  $("expand-all").addEventListener("click", () => setAllOpen(!allExpanded()));
+  $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
   init();
 })();

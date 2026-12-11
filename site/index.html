@@ -18,9 +18,14 @@
   <a class="skip" href="#main">본문으로 건너뛰기</a>
   <header class="top">
     <div class="wrap top-row">
-      <h1>국방·ICT 입찰공고 모니터링</h1>
-      <p class="updated" id="updated">공고를 불러오는 중입니다.</p>
-      <p class="refresh">평일 09:00 · 14:00 KST 자동 갱신</p>
+      <div class="brand">
+        <h1>국방·ICT 입찰공고 모니터링</h1>
+        <p class="updated" id="updated">마지막 업데이트: 불러오는 중</p>
+      </div>
+      <div class="next-slot">
+        <p class="next" id="next-update">다음 업데이트: 계산 중</p>
+        <p class="refresh">평일 09:00·14:00 자동</p>
+      </div>
     </div>
   </header>
   <div class="toolbar">
@@ -49,6 +54,7 @@
             <input id="prespec" type="checkbox">
             <span>사전규격 포함</span>
           </label>
+          <button type="button" id="expand-all" class="expand-all" aria-pressed="false">전체 펼치기</button>
         </div>
       </form>
       <div class="bar-meta">

@@ -19,7 +19,6 @@
   <header class="top">
     <div class="wrap top-row">
       <h1>국방·ICT 입찰공고 모니터링</h1>
-      <p class="today" id="today">오늘</p>
       <p class="now" id="now">현재</p>
     </div>
   </header>
@@ -50,6 +49,10 @@
             <span>사전규격 포함</span>
           </label>
           <button type="button" id="expand-all" class="expand-all" aria-pressed="false">전체 펼치기</button>
+          <div class="segment" role="group" aria-label="정렬">
+            <button type="button" id="sort-deadline" class="on" data-sort="deadline" aria-pressed="true">마감순</button>
+            <button type="button" id="sort-posted" data-sort="posted" aria-pressed="false">최신순</button>
+          </div>
         </div>
       </form>
       <div class="bar-meta">
@@ -67,6 +70,7 @@
           <col class="c-dday">
           <col class="c-kind">
           <col class="c-title">
+          <col class="c-demand">
           <col class="c-amt">
           <col class="c-post">
           <col class="c-due">
@@ -79,6 +83,7 @@
             <th scope="col">D-day</th>
             <th scope="col">구분</th>
             <th scope="col">사업명</th>
+            <th scope="col">수요기관</th>
             <th scope="col" class="num-head">금액</th>
             <th scope="col">게시일</th>
             <th scope="col">마감</th>

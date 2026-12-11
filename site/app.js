@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null };
+  const state = { data: null, sort: "deadline" };
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -118,7 +118,7 @@
 
   function haystack(notice) {
     const limits = Array.isArray(notice.limits) ? notice.limits.join(" ") : "";
-    return [notice["구분"], notice.title, notice.agency, notice.source, notice.amount, notice.deadline, notice.posted, notice.notice_no, notice.contract, limits]
+    return [notice["구분"], notice.title, notice.agency, notice.demand, notice.source, notice.amount, notice.deadline, notice.posted, notice.notice_no, notice.contract, limits]
       .join(" ").toLowerCase();
   }
 
@@ -207,8 +207,39 @@
         if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
         return true;
       })
-      .sort((a, b) => deadlineKey(a.deadline).localeCompare(deadlineKey(b.deadline))
-        || (a.title || "").localeCompare(b.title || "", "ko"));
+      .sort(compareNotices);
+  }
+
+  function isClosed(notice) {
+    const days = ddayOf(notice.deadline);
+    return days != null && days < 0;
+  }
+
+  function postedRank(notice) {
+    const posted = String(notice.posted || "");
+    return /^\d{4}-\d{2}-\d{2}/.test(posted) ? posted : "";
+  }
+
+  function compareNotices(a, b) {
+    const title = (a.title || "").localeCompare(b.title || "", "ko");
+    if (state.sort === "posted") {
+      const posted = postedRank(b).localeCompare(postedRank(a));
+      if (posted) return posted;
+      return deadlineKey(a.deadline).localeCompare(deadlineKey(b.deadline)) || title;
+    }
+    const closed = Number(isClosed(a)) - Number(isClosed(b));
+    if (closed) return closed;
+    return deadlineKey(a.deadline).localeCompare(deadlineKey(b.deadline)) || title;
+  }
+
+  function setSort(mode) {
+    state.sort = mode;
+    document.querySelectorAll(".segment button").forEach((button) => {
+      const on = button.dataset.sort === mode;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    render();
   }
 
   function detailBox(notice) {
@@ -263,8 +294,7 @@
   function paintClock() {
     const p = kstParts();
     const week = WEEK[p.dow];
-    $("today").textContent = "오늘 " + p.m + "월 " + p.d + "일(" + week + ")";
-    $("now").textContent = "현재 " + p.m + "-" + String(p.d).padStart(2, "0") + "(" + week + ") " + String(p.hh).padStart(2, "0") + ":" + String(p.mm).padStart(2, "0");
+    $("now").textContent = "현재 " + p.m + "월 " + p.d + "일(" + week + ") " + String(p.hh).padStart(2, "0") + ":" + String(p.mm).padStart(2, "0");
   }
 
   function collectedLine(updated, tz) {
@@ -306,22 +336,31 @@
     }
     table.hidden = false;
     empty.hidden = true;
+    if (state.sort === "posted") {
+      notices.forEach((notice) => body.append(rowPair(notice)));
+      syncExpandAll();
+      return;
+    }
+    const open = notices.filter((notice) => !isClosed(notice));
+    const closed = notices.filter((notice) => isClosed(notice));
     const buckets = { this: [], next: [], later: [] };
-    notices.forEach((notice) => buckets[weekBucket(notice.deadline)].push(notice));
-    GROUPS.forEach(([key, label]) => {
-      const rows = buckets[key];
-      if (!rows.length) return;
-      const head = document.createElement("tr");
-      head.className = "group";
-      const th = document.createElement("th");
-      th.colSpan = 9;
-      th.scope = "colgroup";
-      th.append(document.createTextNode(label), text("span", String(rows.length), "gcount"));
-      head.append(th);
-      body.append(head);
-      rows.forEach((notice) => body.append(rowPair(notice)));
-    });
+    open.forEach((notice) => buckets[weekBucket(notice.deadline)].push(notice));
+    GROUPS.forEach(([key, label]) => appendGroup(label, buckets[key]));
+    appendGroup("마감됨", closed);
     syncExpandAll();
+  }
+
+  function appendGroup(label, rows) {
+    if (!rows.length) return;
+    const head = document.createElement("tr");
+    head.className = "group";
+    const th = document.createElement("th");
+    th.colSpan = 10;
+    th.scope = "colgroup";
+    th.append(document.createTextNode(label), text("span", String(rows.length), "gcount"));
+    head.append(th);
+    $("notice-body").append(head);
+    rows.forEach((notice) => $("notice-body").append(rowPair(notice)));
   }
 
   function rowPair(notice) {
@@ -366,16 +405,24 @@
     function pair(label, node) {
       card.append(text("span", label, "lab"), node);
     }
+    pair("수요기관", text("span", dash(notice.demand)));
     pair("금액", text("span", notice.amount || "미기재", "strong"));
     pair("게시일", text("span", dash(notice.posted)));
     pair("마감", text("span", when.time ? when.date + " " + when.time : when.date));
-    pair("계약방법", text("span", dash(notice.contract)));
+    const methodRow = document.createElement("div");
+    methodRow.className = "full";
+    methodRow.append(text("span", "계약방법", "lab"), text("span", dash(notice.contract)));
+    card.append(methodRow);
     const full = document.createElement("div");
     full.className = "full";
     full.append(text("span", "참가자격", "lab"), qualNode(notice));
     card.append(full);
     block.append(card);
     titleCell.append(block);
+
+    const demand = document.createElement("td");
+    demand.className = "demand desk";
+    demand.textContent = dash(notice.demand);
 
     const amt = document.createElement("td");
     amt.className = "amt desk";
@@ -411,7 +458,7 @@
     detail.className = "detail";
     detail.hidden = true;
     const detailCell = document.createElement("td");
-    detailCell.colSpan = 9;
+    detailCell.colSpan = 10;
     detailCell.append(detailBox(notice));
     detail.append(detailCell);
 
@@ -431,7 +478,7 @@
       setOpen(detail.hidden);
     });
 
-    tr.append(ddayCell, kindCell, titleCell, amt, posted, due, method, qual, chev);
+    tr.append(ddayCell, kindCell, titleCell, demand, amt, posted, due, method, qual, chev);
     frag.append(tr, detail);
     return frag;
   }
@@ -494,6 +541,9 @@
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("expand-all").addEventListener("click", () => setAllOpen(!allExpanded()));
+  document.querySelectorAll(".segment button").forEach((button) => {
+    button.addEventListener("click", () => setSort(button.dataset.sort));
+  });
   paintClock();
   setInterval(paintClock, 60 * 1000);
   init();

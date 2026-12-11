@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10 12:51",
+  "updated": "2026-12-11 23:22",
   "updated_tz": "KST",
   "first_run": false,
   "total": 10,
@@ -116,6 +116,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -136,6 +137,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -156,6 +158,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -174,6 +177,7 @@
       "notice_no": "R26BK01877027-000",
       "contract": "일반경쟁입찰",
       "limits": [],
+      "demand": "정보통신산업진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -192,6 +196,7 @@
       "notice_no": "R26BK01876372-000",
       "contract": "일반경쟁입찰",
       "limits": [],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -212,6 +217,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -232,6 +238,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -252,6 +259,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -272,6 +280,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false
@@ -292,6 +301,7 @@
       "limits": [
         "중소기업"
       ],
+      "demand": "한국지능정보사회진흥원",
       "prespec": false,
       "is_new": false,
       "closing_soon": false

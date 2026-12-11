@@ -209,7 +209,11 @@ def page_fields(text):
             add_tag(limits, "여성기업")
         if "장애인기업" in sec or "장애인표준사업장" in sec:
             add_tag(limits, "장애인기업")
-    return {"notice_no": notice_no, "contract": contract, "limits": limits}
+    demand = ""
+    m = re.search(r"(?<!실)수요기관\s*[:：]\s*([^,○◇\n☎]{2,40})", text or "")
+    if m:
+        demand = clean(m.group(1)).strip(" -/")
+    return {"notice_no": notice_no, "contract": contract, "limits": limits, "demand": demand}
 
 def g2b_limits(it):
     tags = []
@@ -247,7 +251,7 @@ def d2b_limits(it):
             add_tag(tags, "중소기업")
     return tags
 
-def rec(source, via, title, url, agency, amount, deadline, posted, kind, rid, notice_no="", contract="", limits=None):
+def rec(source, via, title, url, agency, amount, deadline, posted, kind, rid, notice_no="", contract="", limits=None, demand=""):
     kind = kind or ""
     prespec = kind.startswith("사전규격")
     if prespec:
@@ -255,7 +259,7 @@ def rec(source, via, title, url, agency, amount, deadline, posted, kind, rid, no
     return {"id": rid, "source": source, "via": via, "구분": kind, "title": strip_prefix(clean(title)),
             "url": url, "agency": agency, "amount": amount or "미기재", "deadline": deadline,
             "posted": posted, "notice_no": notice_no or "", "contract": contract or "",
-            "limits": list(limits or []), "prespec": prespec}
+            "limits": list(limits or []), "demand": demand or "", "prespec": prespec}
 
 def get(url, tries=2, **kw):
     for i in range(tries):
@@ -271,7 +275,7 @@ def recent(posted):
 
 def detail(key, url_or_fn):
     cached = DETAIL_CACHE.get(key)
-    if isinstance(cached, dict) and "notice_no" in cached and "err" not in cached:
+    if isinstance(cached, dict) and "notice_no" in cached and "demand" in cached and "err" not in cached:
         return cached
     try:
         t = url_or_fn() if callable(url_or_fn) else text_of(get(url_or_fn).text)
@@ -381,13 +385,12 @@ def src_g2b():
             amt = fmt_amount(it.get("asignBdgtAmt") or 0) or fmt_amount(it.get("presmptPrce") or 0)
             nk = it.get("ntceKindNm", "")
             kind = kind_of(("재공고 " if "재공고" in nk else "") + ("정정 " if "변경" in nk else "") + title, busi)
-            agency = dm if dm and dm != inst else inst
-            if dm and inst and dm != inst: agency = f"{dm} (공고: {inst})"
+            agency = blank(inst) or blank(dm)
             no, odr = it.get("bidNtceNo") or "", it.get("bidNtceOrd") or ""
             notice_no = f"{no}-{odr}" if no and odr else no
             r = rec(tag or "나라장터", "나라장터 API", title, it.get("bidNtceDtlUrl") or "https://www.g2b.go.kr/", agency, amt,
                     parse_dt(it.get("bidClseDt", "")), parse_dt(it.get("bidNtceDt", "")), kind, f"g2b-{no}-{odr}",
-                    notice_no, blank(it.get("cntrctCnclsMthdNm")), g2b_limits(it))
+                    notice_no, blank(it.get("cntrctCnclsMthdNm")), g2b_limits(it), blank(dm))
             out.append(r)
     return out
 
@@ -404,16 +407,14 @@ def src_prespec():
             tag = tag_agency(inst, dm)
             if CFG.get("g2b_require_defense_or_target") and not tag and not any(k in (inst + dm + title) for k in CFG["defense_keywords"]):
                 continue
-            agency = dm if dm and dm != inst else (inst or dm)
-            if dm and inst and dm != inst:
-                agency = f"{dm} (공고: {inst})"
+            agency = blank(inst) or blank(dm)
             url = next((u for i in range(1, 6) if str(u := it.get(f"specDocFileUrl{i}") or "").startswith("http")), "https://www.g2b.go.kr/")
             rid = it.get("bfSpecRgstNo") or ""
             if not rid:
                 continue
             out.append(rec(tag or "나라장터", "나라장터 사전규격 API", title, url, agency, fmt_amount(it.get("asignBdgtAmt") or 0),
                            parse_dt(it.get("opninRgstClseDt") or ""), parse_dt(it.get("rgstDt") or ""), "사전규격 " + busi,
-                           f"spec-{rid}", rid, "", []))
+                           f"spec-{rid}", rid, "", [], blank(dm)))
     return out
 
 def src_d2b():
@@ -427,9 +428,10 @@ def src_d2b():
         busi = it.get("busiDivs", "") or ""
         kind = kind_of(("재공고 " if "재공고" in it.get("pblancSe", "") else "") + ("정정 " if "정정" in it.get("pblancSe", "") else "") + title, busi)
         dl = parse_dt(it.get("biddocPresentnClosDt") or it.get("bidPartcptRegistClosDt") or "")
-        out.append(rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", f"{ornt} (국방전자조달)", fmt_amount(it.get("bsicExpt") or 0),
+        publisher = blank(it.get("pblictInstt")) or blank(ornt)
+        out.append(rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", publisher, fmt_amount(it.get("bsicExpt") or 0),
                        dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
-                       blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it)))
+                       blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt)))
     return out
 
 # ---------- 실행 ----------
@@ -482,7 +484,7 @@ def main():
             key = rid
             info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
             return rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
-                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [])
+                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
         with cf.ThreadPoolExecutor(6) as ex: site_recs += list(ex.map(build, cand))
         results["site:" + name] = ("ok", val, len(cand))
 
@@ -502,6 +504,7 @@ def main():
             if not o.get("notice_no") and r.get("notice_no"): o["notice_no"] = r["notice_no"]
             if not o.get("contract") and r.get("contract"): o["contract"] = r["contract"]
             if not o.get("limits") and r.get("limits"): o["limits"] = r["limits"]
+            if not o.get("demand") and r.get("demand"): o["demand"] = r["demand"]
             continue
         merged[k] = dict(r)
     recs = list(merged.values())

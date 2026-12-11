@@ -1,10 +1,12 @@
-# 평일 09:00·14:00 KST에 공고를 수집하고 GitHub Pages로 배포합니다.
+# 평일 09:00·17:30 KST에 공고를 수집하고 GitHub Pages로 배포합니다.
 # cron은 UTC입니다. 한국은 서머타임이 없어 UTC+9가 고정입니다.
+# 09:00 KST = 00:00 UTC, 17:30 KST = 08:30 UTC.
 name: 입찰공고 수집 및 배포
 
 on:
   schedule:
-    - cron: "0 0,5 * * 1-5"
+    - cron: "0 0 * * 1-5"
+    - cron: "30 8 * * 1-5"
   workflow_dispatch:
 
 # contents: write — data/seen.json 등 수집 상태를 기본 브랜치에 커밋
@@ -62,7 +64,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/seen.json data/detail_cache.json data/latest.json site/data.json
+          git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
           if git diff --cached --quiet; then
             echo "변경 없음"
             exit 0

@@ -19,7 +19,7 @@
   <header class="top">
     <div class="wrap top-row">
       <h1>국방·ICT 입찰공고 모니터링</h1>
-      <p class="now" id="now">현재</p>
+      <p class="now" id="now"></p>
     </div>
   </header>
   <div class="toolbar">
@@ -49,9 +49,15 @@
             <span>사전규격 포함</span>
           </label>
           <button type="button" id="expand-all" class="expand-all" aria-pressed="false">전체 펼치기</button>
-          <div class="segment" role="group" aria-label="정렬">
+          <div class="segment sort-segment" role="group" aria-label="정렬">
             <button type="button" id="sort-deadline" class="on" data-sort="deadline" aria-pressed="true">마감순</button>
             <button type="button" id="sort-posted" data-sort="posted" aria-pressed="false">최신순</button>
+          </div>
+          <div class="segment life-segment" role="group" aria-label="상태">
+            <button type="button" data-life="live" class="on" aria-pressed="true">진행 중</button>
+            <button type="button" data-life="all" aria-pressed="false">전체</button>
+            <button type="button" data-life="corrected" aria-pressed="false">정정</button>
+            <button type="button" data-life="drop" aria-pressed="false">취소·삭제</button>
           </div>
         </div>
       </form>

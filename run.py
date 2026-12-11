@@ -15,6 +15,7 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
   site/data.json         정적 페이지가 읽는 같은 결과
 """
 import json, os, re, time, concurrent.futures as cf
+import history as life
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 import requests, urllib3
@@ -391,6 +392,10 @@ def src_g2b():
             r = rec(tag or "나라장터", "나라장터 API", title, it.get("bidNtceDtlUrl") or "https://www.g2b.go.kr/", agency, amt,
                     parse_dt(it.get("bidClseDt", "")), parse_dt(it.get("bidNtceDt", "")), kind, f"g2b-{no}-{odr}",
                     notice_no, blank(it.get("cntrctCnclsMthdNm")), g2b_limits(it), blank(dm))
+            r.update(track="api:나라장터", base_no=no, ord=str(odr or ""),
+                     cancel="취소" in (nk or ""), amend=any(k in (nk or "") for k in ("변경", "정정")),
+                     rebid=("재공고" in (nk or "")) or flag(it.get("reNtceYn")),
+                     spec_ref=blank(it.get("bfSpecRgstNo")), ref_no=blank(it.get("refNo")), bid_refs=[])
             out.append(r)
     return out
 
@@ -412,9 +417,16 @@ def src_prespec():
             rid = it.get("bfSpecRgstNo") or ""
             if not rid:
                 continue
-            out.append(rec(tag or "나라장터", "나라장터 사전규격 API", title, url, agency, fmt_amount(it.get("asignBdgtAmt") or 0),
-                           parse_dt(it.get("opninRgstClseDt") or ""), parse_dt(it.get("rgstDt") or ""), "사전규격 " + busi,
-                           f"spec-{rid}", rid, "", [], blank(dm)))
+            raw_refs = it.get("bidNtceNoList") or ""
+            if isinstance(raw_refs, list):
+                raw_refs = ",".join(str(x) for x in raw_refs)
+            bid_refs = [x.strip() for x in re.split(r"[,，\s]+", str(raw_refs)) if x.strip() and x.strip() != "-"]
+            row = rec(tag or "나라장터", "나라장터 사전규격 API", title, url, agency, fmt_amount(it.get("asignBdgtAmt") or 0),
+                      parse_dt(it.get("opninRgstClseDt") or ""), parse_dt(it.get("rgstDt") or ""), "사전규격 " + busi,
+                      f"spec-{rid}", rid, "", [], blank(dm))
+            row.update(track="api:사전규격", base_no=rid, ord="", spec_ref=rid, ref_no=blank(it.get("refNo")),
+                       bid_refs=bid_refs, cancel=False, amend=False, rebid=False)
+            out.append(row)
     return out
 
 def src_d2b():
@@ -429,9 +441,14 @@ def src_d2b():
         kind = kind_of(("재공고 " if "재공고" in it.get("pblancSe", "") else "") + ("정정 " if "정정" in it.get("pblancSe", "") else "") + title, busi)
         dl = parse_dt(it.get("biddocPresentnClosDt") or it.get("bidPartcptRegistClosDt") or "")
         publisher = blank(it.get("pblictInstt")) or blank(ornt)
-        out.append(rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", publisher, fmt_amount(it.get("bsicExpt") or 0),
-                       dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
-                       blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt)))
+        se = it.get("pblancSe") or ""
+        row = rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", publisher, fmt_amount(it.get("bsicExpt") or 0),
+                  dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
+                  blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt))
+        row.update(track="api:국방전자조달", base_no=str(it.get("pblancNo") or ""), ord=str(it.get("pblancOdr") or ""),
+                   cancel="취소" in se, amend=("정정" in se or "변경" in se),
+                   rebid="재공고" in se, spec_ref=blank(it.get("bfSpecRgstNo")), ref_no=blank(it.get("refNo")), bid_refs=[])
+        out.append(row)
     return out
 
 # ---------- 실행 ----------
@@ -483,8 +500,13 @@ def main():
             src, via, title, url, agency, posted, rid = v
             key = rid
             info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
-            return rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
-                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
+            row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
+                      info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
+            base, odr = life.split_no(row.get("notice_no") or "")
+            row.update(track="site:" + src, base_no=base or rid, ord=odr, spec_ref="", ref_no="", bid_refs=[],
+                       cancel="취소공고" in (row.get("구분") or "") or "취소공고" in (row.get("title") or ""),
+                       amend="정정" in (row.get("구분") or ""), rebid="재공고" in (row.get("구분") or ""))
+            return row
         with cf.ThreadPoolExecutor(6) as ex: site_recs += list(ex.map(build, cand))
         results["site:" + name] = ("ok", val, len(cand))
 
@@ -505,24 +527,40 @@ def main():
             if not o.get("contract") and r.get("contract"): o["contract"] = r["contract"]
             if not o.get("limits") and r.get("limits"): o["limits"] = r["limits"]
             if not o.get("demand") and r.get("demand"): o["demand"] = r["demand"]
+            for field in ("spec_ref", "ref_no", "base_no", "track"):
+                if not o.get(field) and r.get(field): o[field] = r[field]
+            if r.get("bid_refs") and not o.get("bid_refs"): o["bid_refs"] = r["bid_refs"]
+            if r.get("cancel"): o["cancel"] = True
+            if r.get("amend"): o["amend"] = True
+            if r.get("rebid"): o["rebid"] = True
+            if life.ord_num(r.get("ord")) > life.ord_num(o.get("ord")):
+                o["ord"] = r.get("ord")
+                o["deadline"] = r.get("deadline") or o.get("deadline")
+                o["amount"] = r.get("amount") or o.get("amount")
+                o["notice_no"] = r.get("notice_no") or o.get("notice_no")
+                o["id"] = r.get("id") or o.get("id")
             continue
         merged[k] = dict(r)
     recs = list(merged.values())
 
-    # 마감 지난 공고 제외 / 마감 미확인은 최근 공고만
-    keep = []
-    for r in recs:
-        d = dt_obj(r["deadline"])
-        if d is not None and d < NOW: continue
-        if d is None and not recent(r["posted"]): continue
-        keep.append(r)
+    ok_tracks = set()
+    for name in SITE:
+        if results.get("site:" + name, ("error",))[0] == "ok":
+            ok_tracks.add("site:" + name)
+    for name in ("api:나라장터", "api:국방전자조달", "api:사전규격"):
+        if results.get(name, ("error",))[0] == "ok":
+            ok_tracks.add(name)
+    today = NOW.strftime("%Y-%m-%d")
+    hist = life.apply_history(load("history.json", {"items": {}}), recs, ok_tracks, today)
+    save("history.json", hist)
+    keep = life.display_notices(hist)
 
     seen = load("seen.json", {"ids": []}); seen_ids = set(seen.get("ids", []))
     first_run = not seen_ids
     soon_limit = NOW + timedelta(days=CFG["closing_soon_days"])
     for r in keep:
         r["is_new"] = (not first_run) and r["id"] not in seen_ids
-        d = dt_obj(r["deadline"]); r["closing_soon"] = bool(d and d <= soon_limit)
+        d = dt_obj(r["deadline"]); r["closing_soon"] = bool(d and NOW <= d <= soon_limit)
     keep.sort(key=sort_key)
     save("seen.json", {"ids": sorted(seen_ids | {r["id"] for r in keep}), "updated": NOW.isoformat()})
     save("detail_cache.json", dict(sorted(DETAIL_CACHE.items())))
@@ -537,8 +575,8 @@ def main():
              "국방부": "국방부 직할 부대·기관 공고를 기관명으로 분류"}
     per = []
     for s in ORDER:
-        n = sum(1 for r in keep if r["source"] == s and not r.get("prespec"))
-        n_pre = sum(1 for r in keep if r["source"] == s and r.get("prespec"))
+        n = sum(1 for r in keep if r["source"] == s and not r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
+        n_pre = sum(1 for r in keep if r["source"] == s and r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
         notes, site_ok = [], False
         if s in SITE:
             x = results["site:" + s]

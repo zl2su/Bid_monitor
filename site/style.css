@@ -245,6 +245,8 @@ input[type="search"]:focus, select:focus {
 .chip.soon b { color: var(--hot-ink); }
 .chip.new b { color: var(--ok); }
 .chip.wait b { color: var(--wait); }
+.chip.fix b { color: #9a3412; }
+.chip.drop b { color: #475569; }
 
 .shown {
   margin: 0;
@@ -370,6 +372,16 @@ tr.item.open td { background: #f8fafc; border-bottom-color: transparent; }
 .kind.re { background: #eef0fb; color: #312e81; }
 .kind.urgent { background: var(--hot-bg); color: var(--hot-ink); }
 .kind.pre { background: #e5f6ee; color: #14532d; }
+.life-badge {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 0.08rem 0.42rem; font-size: 0.72rem; font-weight: 700; line-height: 1.35;
+}
+.life-badge.fix { background: #ffedd5; color: #9a3412; }
+.life-badge.cancel, .life-badge.gone { background: #e8edf3; color: #475569; }
+.life-badge.link { background: #e7f0fa; color: #1e3a5f; }
+#notices tr.item.cancelled .name,
+#notices tr.item.removed .name { color: #64748b; }
+#notices tr.item.cancelled .name { text-decoration: line-through; }
 
 .badge-new {
   display: inline-flex;

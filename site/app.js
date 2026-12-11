@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null, sort: "deadline" };
+  const state = { data: null, sort: "deadline", life: "live" };
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -10,6 +10,7 @@
   ];
 
   function safeUrl(raw) {
+    if (!raw) return "";
     try {
       const url = new URL(raw, window.location.href);
       if (url.protocol === "http:" || url.protocol === "https:") return url.href;
@@ -155,10 +156,12 @@
     const bids = notices.filter((notice) => !isPrespec(notice));
     const waiting = (data.sources || []).filter((source) => source.status === "API 키 대기").length;
     const items = [
-      ["게시 중", bids.length, ""],
-      ["사전규격", notices.length - bids.length, ""],
-      ["신규", bids.filter((notice) => notice.is_new).length, "new"],
-      ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline))).length, "soon"],
+      ["게시 중", bids.filter((notice) => !isDropped(notice)).length, ""],
+      ["정정", bids.filter((notice) => lifeOf(notice) === "corrected").length, "fix"],
+      ["취소·삭제", bids.filter((notice) => isDropped(notice)).length, "drop"],
+      ["사전규격", notices.filter((notice) => isPrespec(notice)).length, ""],
+      ["신규", bids.filter((notice) => notice.is_new && !isDropped(notice)).length, "new"],
+      ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"],
       ["API 키 대기", waiting, "wait"]
     ];
     const root = $("stats");
@@ -197,9 +200,13 @@
     const soon = $("soon").checked;
     const onlyNew = $("only-new").checked;
     const includePre = $("prespec").checked;
+    const life = state.life;
     return (data.notices || [])
       .filter((notice) => {
         if (!includePre && isPrespec(notice)) return false;
+        if (life === "live" && isDropped(notice)) return false;
+        if (life === "corrected" && lifeOf(notice) !== "corrected") return false;
+        if (life === "drop" && !isDropped(notice)) return false;
         if (soon && !within3(ddayOf(notice.deadline))) return false;
         if (onlyNew && !notice.is_new) return false;
         if (who.startsWith("s:") && notice.source !== who.slice(2)) return false;
@@ -210,9 +217,25 @@
       .sort(compareNotices);
   }
 
+  function lifeOf(notice) {
+    return notice.life || "active";
+  }
+
+  function isDropped(notice) {
+    const life = lifeOf(notice);
+    return life === "cancelled" || life === "removed";
+  }
+
   function isClosed(notice) {
     const days = ddayOf(notice.deadline);
     return days != null && days < 0;
+  }
+
+  function bottomRank(notice) {
+    if (lifeOf(notice) === "removed") return 3;
+    if (lifeOf(notice) === "cancelled") return 2;
+    if (isClosed(notice)) return 1;
+    return 0;
   }
 
   function postedRank(notice) {
@@ -227,19 +250,36 @@
       if (posted) return posted;
       return deadlineKey(a.deadline).localeCompare(deadlineKey(b.deadline)) || title;
     }
-    const closed = Number(isClosed(a)) - Number(isClosed(b));
+    const closed = bottomRank(a) - bottomRank(b);
     if (closed) return closed;
     return deadlineKey(a.deadline).localeCompare(deadlineKey(b.deadline)) || title;
   }
 
   function setSort(mode) {
     state.sort = mode;
-    document.querySelectorAll(".segment button").forEach((button) => {
+    document.querySelectorAll(".sort-segment button").forEach((button) => {
       const on = button.dataset.sort === mode;
       button.classList.toggle("on", on);
       button.setAttribute("aria-pressed", on ? "true" : "false");
     });
     render();
+  }
+
+  function setLife(mode) {
+    state.life = mode;
+    document.querySelectorAll(".life-segment button").forEach((button) => {
+      const on = button.dataset.life === mode;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    render();
+  }
+
+  function shortWhen(value) {
+    const raw = String(value || "");
+    const m = /^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(raw);
+    if (!m) return raw || "-";
+    return Number(m[2]) + "-" + Number(m[3]) + (m[4] || "");
   }
 
   function detailBox(notice) {
@@ -248,6 +288,33 @@
     const wrap = document.createElement("div");
     wrap.append(text("dt", "공고번호"), text("dd", dash(notice.notice_no)));
     box.append(wrap);
+    (notice.changes || []).forEach((change) => {
+      const row = document.createElement("div");
+      const from = change.field === "마감" ? shortWhen(change.from) : (change.from || "-");
+      const to = change.field === "마감" ? shortWhen(change.to) : (change.to || "-");
+      row.append(text("dt", "변경"), text("dd", change.field + " " + from + " → " + to + " (" + (change.detected || "") + ")"));
+      box.append(row);
+    });
+    if (lifeOf(notice) === "removed") {
+      const row = document.createElement("div");
+      row.append(text("dt", "삭제"), text("dd", "원본 목록에서 확인되지 않음 · 마지막 수집 " + shortWhen(notice.last_seen || notice.removed_on)));
+      box.append(row);
+    }
+    [["사전규격", notice.spec_url, notice.spec_title], ["본공고", notice.bid_url, notice.bid_title], ["이전 공고", notice.rebid_url, notice.rebid_title]]
+      .forEach(([label, url, title]) => {
+        const href = safeUrl(url);
+        if (!href) return;
+        const row = document.createElement("div");
+        const dd = document.createElement("dd");
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = title || label;
+        dd.append(link);
+        row.append(text("dt", label), dd);
+        box.append(row);
+      });
     return box;
   }
 
@@ -354,12 +421,14 @@
       syncExpandAll();
       return;
     }
-    const open = notices.filter((notice) => !isClosed(notice));
-    const closed = notices.filter((notice) => isClosed(notice));
+    const open = notices.filter((notice) => bottomRank(notice) === 0);
+    const closed = notices.filter((notice) => bottomRank(notice) === 1);
+    const dropped = notices.filter((notice) => bottomRank(notice) >= 2);
     const buckets = { this: [], next: [], later: [] };
     open.forEach((notice) => buckets[weekBucket(notice.deadline)].push(notice));
     GROUPS.forEach(([key, label]) => appendGroup(label, buckets[key]));
     appendGroup("마감됨", closed);
+    appendGroup("취소·삭제", dropped);
     syncExpandAll();
   }
 
@@ -379,7 +448,7 @@
   function rowPair(notice) {
     const frag = document.createDocumentFragment();
     const tr = document.createElement("tr");
-    tr.className = "item";
+    tr.className = "item" + (lifeOf(notice) === "cancelled" ? " cancelled" : "") + (lifeOf(notice) === "removed" ? " removed" : "");
     const days = ddayOf(notice.deadline);
     const when = splitDeadline(notice.deadline);
 
@@ -393,6 +462,11 @@
     kinds.className = "kind-row";
     kinds.append(text("span", kindLabel(notice["구분"]), kindClass(notice["구분"])));
     if (notice.is_new) kinds.append(text("span", "신규", "badge-new"));
+    if (lifeOf(notice) === "corrected") kinds.append(text("span", "정정", "life-badge fix"));
+    if (lifeOf(notice) === "cancelled") kinds.append(text("span", "취소", "life-badge cancel"));
+    if (lifeOf(notice) === "removed") kinds.append(text("span", "원본 삭제됨", "life-badge gone"));
+    if (isPrespec(notice) && safeUrl(notice.bid_url)) kinds.append(text("span", "본공고 게시됨", "life-badge link"));
+    if (!isPrespec(notice) && safeUrl(notice.spec_url)) kinds.append(text("span", "사전규격 있음", "life-badge link"));
     kindCell.append(kinds);
 
     const titleCell = document.createElement("td");
@@ -554,8 +628,11 @@
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("expand-all").addEventListener("click", () => setAllOpen(!allExpanded()));
-  document.querySelectorAll(".segment button").forEach((button) => {
+  document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
+  });
+  document.querySelectorAll(".life-segment button").forEach((button) => {
+    button.addEventListener("click", () => setLife(button.dataset.life));
   });
   paintClock();
   setInterval(paintClock, 60 * 1000);

@@ -63,16 +63,10 @@ body {
 .top-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem 1.5rem;
-  min-height: 3.6rem;
+  gap: 0.7rem 0.9rem;
+  min-height: 3.5rem;
   padding: 0.65rem 0;
-  flex-wrap: wrap;
 }
-
-.brand { display: flex; flex-direction: column; gap: 0.08rem; min-width: 0; }
-
-.next-slot { text-align: right; }
 
 h1 {
   margin: 0;
@@ -83,22 +77,27 @@ h1 {
   line-height: 1.35;
 }
 
-.updated, .next, .refresh { margin: 0; font-variant-numeric: tabular-nums; }
-
-.updated {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.next {
-  color: var(--navy);
-  font-size: 0.92rem;
+.today {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
-.refresh {
-  color: var(--muted);
-  font-size: 0.75rem;
+.now {
+  margin: 0 0 0 auto;
+  color: #5c6b7c;
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .toolbar {
@@ -267,11 +266,16 @@ main { padding: 0.85rem 0 2rem; }
 }
 
 #notices { table-layout: fixed; }
-#notices th:first-child, #notices td.dday { width: 4.8rem; }
-#notices th.num-head, #notices td.amt { width: 6.6rem; }
-#notices td.due { width: 7.6rem; }
-#notices td.chev, #notices th:last-child { width: 2.6rem; }
+.c-dday { width: 4.4rem; }
+.c-kind { width: 6.5rem; }
+.c-amt { width: 5.3rem; }
+.c-post { width: 6rem; }
+.c-due { width: 6.3rem; }
+.c-method { width: 6.5rem; }
+.c-qual { width: 5rem; }
+.c-chev { width: 2.1rem; }
 #notices td.title { min-width: 0; }
+.card-grid { display: none; }
 
 .sheet th {
   text-align: left;
@@ -311,7 +315,7 @@ tr.group th {
   font-variant-numeric: tabular-nums;
 }
 
-tr.item { cursor: pointer; min-height: 4.4rem; }
+tr.item { cursor: pointer; }
 tr.item:hover td { background: #f8fafc; }
 tr.item.open td { background: #f8fafc; border-bottom-color: transparent; }
 
@@ -373,24 +377,21 @@ tr.item.open td { background: #f8fafc; border-bottom-color: transparent; }
 .name:hover { text-decoration-thickness: 2px; }
 
 .agency {
-  color: var(--muted);
-  font-size: 0.86rem;
-  line-height: 1.4;
+  color: #5c6b7c;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
 .posted {
-  margin-left: 0.4rem;
   color: #5c6b7c;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.meta-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-
-.tag-method {
-  background: #f4efe4;
-  color: #5c4520;
-}
+.method { font-size: 0.86rem; line-height: 1.35; }
 
 .amt {
   font-weight: 700;
@@ -484,6 +485,14 @@ tr.detail td {
 
 .status-sum { color: var(--muted); font-weight: 500; font-size: 0.86rem; }
 
+.collected {
+  margin: 0 0 0.35rem;
+  color: #5c6b7c;
+  font-size: 0.78rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
 .hint { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.86rem; }
 
 .status-sheet th, .status-sheet td { font-size: 0.88rem; }
@@ -523,8 +532,9 @@ tr.detail td {
 
 @media (max-width: 767px) {
   .wrap { width: min(1040px, calc(100% - 1.1rem)); }
-  .top-row { align-items: flex-start; }
-  .next-slot { text-align: left; }
+  .top-row { flex-wrap: wrap; align-items: center; }
+  .top-row h1 { flex: 1 0 100%; }
+  .now { margin-left: auto; }
   .expand-all { height: 36px; }
   .field, .field.grow, .field:not(.grow) { flex-basis: 100%; }
   .toggles { width: 100%; }
@@ -556,9 +566,9 @@ tr.detail td {
     display: grid;
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
-      "dday title chev"
-      "amt amt due";
-    gap: 0.35rem 0.65rem;
+      "dday kind chev"
+      "title title title";
+    gap: 0.35rem 0.55rem;
     margin: 0 0 0.65rem;
     padding: 0.8rem 0.75rem 0.7rem;
     background: #fff;
@@ -579,12 +589,26 @@ tr.detail td {
     background: transparent;
   }
 
-  #notices td.dday { grid-area: dday; align-self: start; }
+  #notices td.dday { grid-area: dday; align-self: center; }
+  #notices td.kind { grid-area: kind; align-self: center; }
   #notices td.title { grid-area: title; }
-  #notices td.chev { grid-area: chev; }
-  #notices td.amt { grid-area: amt; text-align: left; align-self: end; }
-  #notices td.due { grid-area: due; text-align: right; }
-  #notices td.due .time { display: inline; margin-left: 0.3rem; }
+  #notices td.chev { grid-area: chev; align-self: start; }
+  #notices tr.item td.desk { display: none; }
+  .card-grid {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.28rem 0.5rem;
+    margin-top: 0.5rem;
+    align-items: baseline;
+  }
+  .card-grid .lab { color: #5c6b7c; font-size: 0.72rem; font-weight: 700; }
+  .card-grid .strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .card-grid .full {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+  }
 
   #notices tr.detail { display: block; margin: 0 0 0.65rem; }
   #notices tr.detail td {

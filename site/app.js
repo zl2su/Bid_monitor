@@ -247,23 +247,41 @@
     syncExpandAll();
   }
 
-  function nextRefreshLabel(now) {
-    const week = ["일", "월", "화", "수", "목", "금", "토"];
+  const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+  function kstParts(now) {
     const kst = new Date((now || new Date()).getTime() + 9 * 60 * 60 * 1000);
-    const start = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
-    const nowMinutes = kst.getUTCHours() * 60 + kst.getUTCMinutes();
-    for (let add = 0; add < 14; add++) {
-      const cursor = new Date(start + add * 86400000);
-      const dow = cursor.getUTCDay();
-      if (dow === 0 || dow === 6) continue;
-      for (const hour of [9, 14]) {
-        if (add === 0 && nowMinutes >= hour * 60) continue;
-        const month = cursor.getUTCMonth() + 1;
-        const day = String(cursor.getUTCDate()).padStart(2, "0");
-        return month + "-" + day + "(" + week[dow] + ") " + String(hour).padStart(2, "0") + ":00";
-      }
-    }
-    return "";
+    return {
+      m: kst.getUTCMonth() + 1,
+      d: kst.getUTCDate(),
+      dow: kst.getUTCDay(),
+      hh: kst.getUTCHours(),
+      mm: kst.getUTCMinutes()
+    };
+  }
+
+  function paintClock() {
+    const p = kstParts();
+    const week = WEEK[p.dow];
+    $("today").textContent = "오늘 " + p.m + "월 " + p.d + "일(" + week + ")";
+    $("now").textContent = "현재 " + p.m + "-" + String(p.d).padStart(2, "0") + "(" + week + ") " + String(p.hh).padStart(2, "0") + ":" + String(p.mm).padStart(2, "0");
+  }
+
+  function collectedLine(updated, tz) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/.exec(updated || "");
+    if (!m) return "마지막 수집: 없음";
+    return "마지막 수집: " + Number(m[2]) + "-" + Number(m[3]) + (m[4] ? " " + m[4] : "") + " " + (tz || "KST");
+  }
+
+  function qualNode(notice) {
+    const limits = (Array.isArray(notice.limits) ? notice.limits : [])
+      .map((tag) => String(tag || "").trim())
+      .filter((tag) => tag && tag !== "-");
+    if (!limits.length) return text("span", "-", "muted");
+    const box = document.createElement("div");
+    box.className = "tags";
+    limits.forEach((tag) => box.append(text("span", tag, "tag")));
+    return box;
   }
 
   function renderNotices(data) {
@@ -296,7 +314,7 @@
       const head = document.createElement("tr");
       head.className = "group";
       const th = document.createElement("th");
-      th.colSpan = 5;
+      th.colSpan = 9;
       th.scope = "colgroup";
       th.append(document.createTextNode(label), text("span", String(rows.length), "gcount"));
       head.append(th);
@@ -317,15 +335,18 @@
     ddayCell.className = "dday";
     ddayCell.append(text("span", ddayText(days), "dday-badge " + ddayTone(days)));
 
-    const titleCell = document.createElement("td");
-    titleCell.className = "title";
-    const block = document.createElement("div");
-    block.className = "title-block";
+    const kindCell = document.createElement("td");
+    kindCell.className = "kind";
     const kinds = document.createElement("div");
     kinds.className = "kind-row";
     kinds.append(text("span", kindLabel(notice["구분"]), kindClass(notice["구분"])));
     if (notice.is_new) kinds.append(text("span", "신규", "badge-new"));
-    block.append(kinds);
+    kindCell.append(kinds);
+
+    const titleCell = document.createElement("td");
+    titleCell.className = "title";
+    const block = document.createElement("div");
+    block.className = "title-block";
     const href = safeUrl(notice.url);
     const title = notice.title || "(제목 없음)";
     if (href) {
@@ -339,30 +360,43 @@
     } else {
       block.append(text("span", title, "name"));
     }
-    const line = document.createElement("div");
-    line.className = "agency";
-    line.append(document.createTextNode([notice.agency, notice.source].filter(Boolean).join(" · ") || "—"));
-    if (notice.posted) line.append(text("span", "게시 " + notice.posted, "posted"));
-    block.append(line);
-    const tags = document.createElement("div");
-    tags.className = "meta-tags";
-    const contract = String(notice.contract || "").trim();
-    if (contract && contract !== "-") tags.append(text("span", contract, "tag tag-method"));
-    (Array.isArray(notice.limits) ? notice.limits : []).forEach((tag) => {
-      const value = String(tag || "").trim();
-      if (value && value !== "-") tags.append(text("span", value, "tag"));
-    });
-    if (tags.childNodes.length) block.append(tags);
+    block.append(text("div", [notice.agency, notice.source].filter(Boolean).join(" · ") || "—", "agency"));
+    const card = document.createElement("div");
+    card.className = "card-grid";
+    function pair(label, node) {
+      card.append(text("span", label, "lab"), node);
+    }
+    pair("금액", text("span", notice.amount || "미기재", "strong"));
+    pair("게시일", text("span", dash(notice.posted)));
+    pair("마감", text("span", when.time ? when.date + " " + when.time : when.date));
+    pair("계약방법", text("span", dash(notice.contract)));
+    const full = document.createElement("div");
+    full.className = "full";
+    full.append(text("span", "참가자격", "lab"), qualNode(notice));
+    card.append(full);
+    block.append(card);
     titleCell.append(block);
 
     const amt = document.createElement("td");
-    amt.className = "amt";
+    amt.className = "amt desk";
     amt.textContent = notice.amount || "미기재";
 
+    const posted = document.createElement("td");
+    posted.className = "posted desk";
+    posted.textContent = dash(notice.posted);
+
     const due = document.createElement("td");
-    due.className = "due";
+    due.className = "due desk";
     due.append(document.createTextNode(when.date));
     if (when.time) due.append(text("span", when.time, "time"));
+
+    const method = document.createElement("td");
+    method.className = "method desk";
+    method.textContent = dash(notice.contract);
+
+    const qual = document.createElement("td");
+    qual.className = "qual desk";
+    qual.append(qualNode(notice));
 
     const chev = document.createElement("td");
     chev.className = "chev";
@@ -377,7 +411,7 @@
     detail.className = "detail";
     detail.hidden = true;
     const detailCell = document.createElement("td");
-    detailCell.colSpan = 5;
+    detailCell.colSpan = 9;
     detailCell.append(detailBox(notice));
     detail.append(detailCell);
 
@@ -397,7 +431,7 @@
       setOpen(detail.hidden);
     });
 
-    tr.append(ddayCell, titleCell, amt, due, chev);
+    tr.append(ddayCell, kindCell, titleCell, amt, posted, due, method, qual, chev);
     frag.append(tr, detail);
     return frag;
   }
@@ -428,9 +462,7 @@
   function render() {
     const data = state.data;
     if (!data) return;
-    const tz = data.updated_tz || "KST";
-    $("updated").textContent = data.updated ? "마지막 업데이트: " + data.updated + " " + tz : "마지막 업데이트: 없음";
-    $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
+    $("collected").textContent = collectedLine(data.updated, data.updated_tz);
     renderBanner(data);
     renderStats(data);
     renderNotices(data);
@@ -438,8 +470,6 @@
   }
 
   function showError(message) {
-    $("updated").textContent = "마지막 업데이트: 데이터를 불러오지 못했습니다.";
-    $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
     $("shown").textContent = "";
     $("empty").hidden = false;
     $("empty").textContent = message;
@@ -464,6 +494,7 @@
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("expand-all").addEventListener("click", () => setAllOpen(!allExpanded()));
-  $("next-update").textContent = "다음 업데이트: " + nextRefreshLabel();
+  paintClock();
+  setInterval(paintClock, 60 * 1000);
   init();
 })();

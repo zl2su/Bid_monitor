@@ -18,14 +18,9 @@
   <a class="skip" href="#main">본문으로 건너뛰기</a>
   <header class="top">
     <div class="wrap top-row">
-      <div class="brand">
-        <h1>국방·ICT 입찰공고 모니터링</h1>
-        <p class="updated" id="updated">마지막 업데이트: 불러오는 중</p>
-      </div>
-      <div class="next-slot">
-        <p class="next" id="next-update">다음 업데이트: 계산 중</p>
-        <p class="refresh">평일 09:00·14:00 자동</p>
-      </div>
+      <h1>국방·ICT 입찰공고 모니터링</h1>
+      <p class="today" id="today">오늘</p>
+      <p class="now" id="now">현재</p>
     </div>
   </header>
   <div class="toolbar">
@@ -68,12 +63,27 @@
     <div class="list-wrap">
       <table class="sheet" id="notices">
         <caption class="visually-hidden">입찰공고. 마감이 가까운 순이며, 한국시간 주 단위로 묶여 있습니다.</caption>
+        <colgroup>
+          <col class="c-dday">
+          <col class="c-kind">
+          <col class="c-title">
+          <col class="c-amt">
+          <col class="c-post">
+          <col class="c-due">
+          <col class="c-method">
+          <col class="c-qual">
+          <col class="c-chev">
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">D-day</th>
+            <th scope="col">구분</th>
             <th scope="col">사업명</th>
             <th scope="col" class="num-head">금액</th>
+            <th scope="col">게시일</th>
             <th scope="col">마감</th>
+            <th scope="col">계약방법</th>
+            <th scope="col">참가자격</th>
             <th scope="col"><span class="visually-hidden">상세</span></th>
           </tr>
         </thead>
@@ -87,6 +97,7 @@
         <span id="status-title">출처별 수집 상태</span>
         <span class="status-sum" id="status-sum"></span>
       </summary>
+      <p class="collected" id="collected">마지막 수집: 확인 중</p>
       <p class="hint">상태는 ok, error, API 키 대기 중 하나입니다. 건수는 본공고이고, 사전규격은 따로 셉니다.</p>
       <div class="status-scroll">
         <table class="sheet status-sheet">

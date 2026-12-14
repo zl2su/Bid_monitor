@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-12 06:51",
+  "updated": "2026-12-14 10:37",
   "updated_tz": "KST",
   "first_run": false,
   "total": 11,
   "prespec": 0,
-  "new": 1,
-  "closing_soon": 0,
+  "new": 0,
+  "closing_soon": 7,
   "sources": [
     {
       "source": "방위사업청",
@@ -128,7 +128,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -136,7 +136,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30253",
@@ -166,7 +166,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -174,7 +174,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30256",
@@ -204,7 +204,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -212,7 +212,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nipa-17024",
@@ -240,7 +240,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -248,7 +248,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30255",
@@ -276,7 +276,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -284,7 +284,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30250",
@@ -314,7 +314,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -322,7 +322,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30269",
@@ -352,7 +352,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -360,7 +360,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30270",
@@ -390,7 +390,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -428,7 +428,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -466,7 +466,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -502,14 +502,14 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-12",
+      "last_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     }
   ]

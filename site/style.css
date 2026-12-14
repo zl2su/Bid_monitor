@@ -198,6 +198,7 @@ input[type="search"]:focus, select:focus {
 }
 
 .chip.on b { color: #fff; }
+.chip.source-chip { font-weight: 700; }
 
 .chip.zero {
   color: #9aa6b2;

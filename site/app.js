@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false };
+  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false, source: "" };
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -132,34 +132,6 @@
       .join(" ").toLowerCase();
   }
 
-  function fillFilters(data) {
-    const select = $("who");
-    const current = select.value;
-    select.replaceChildren(new Option("전체", ""));
-    const sources = document.createElement("optgroup");
-    sources.label = "출처";
-    (data.sources || []).forEach((source) => {
-      sources.append(new Option(source.source + " · " + source.count, "s:" + source.source));
-    });
-    select.append(sources);
-    const agencies = [];
-    const seen = new Set();
-    (data.notices || []).forEach((notice) => {
-      const name = (notice.agency || "").trim();
-      if (!name || seen.has(name)) return;
-      seen.add(name);
-      agencies.push(name);
-    });
-    agencies.sort((a, b) => a.localeCompare(b, "ko"));
-    if (agencies.length) {
-      const group = document.createElement("optgroup");
-      group.label = "공고·수요기관";
-      agencies.forEach((name) => group.append(new Option(name, "a:" + name)));
-      select.append(group);
-    }
-    if ([...select.options].some((option) => option.value === current)) select.value = current;
-  }
-
   function renderStats(data) {
     const notices = data.notices || [];
     const bids = notices.filter((notice) => !isPrespec(notice));
@@ -184,6 +156,18 @@
       chip.addEventListener("click", () => applyChip(key));
       root.append(chip);
     });
+    if (state.source) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip on source-chip";
+      chip.setAttribute("aria-label", state.source + " 필터 해제");
+      chip.append(text("span", state.source + " ✕"));
+      chip.addEventListener("click", () => {
+        state.source = "";
+        render();
+      });
+      root.append(chip);
+    }
     if (waiting > 0) {
       const chip = document.createElement("span");
       chip.className = "chip wait";
@@ -197,6 +181,7 @@
       state.set = "live";
       state.onlyNew = false;
       state.soon = false;
+      state.source = "";
     } else if (key === "new") {
       state.onlyNew = !state.onlyNew;
     } else if (key === "soon") {
@@ -229,7 +214,6 @@
   function selectedNotices(data) {
     const q = $("q").value.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const who = $("who").value;
     return (data.notices || [])
       .filter((notice) => {
         if (state.set === "prespec") {
@@ -243,8 +227,7 @@
         }
         if (state.soon && !within3(ddayOf(notice.deadline))) return false;
         if (state.onlyNew && !notice.is_new) return false;
-        if (who.startsWith("s:") && notice.source !== who.slice(2)) return false;
-        if (who.startsWith("a:") && notice.agency !== who.slice(2)) return false;
+        if (state.source && notice.source !== state.source) return false;
         if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
         return true;
       })
@@ -389,7 +372,7 @@
     const table = $("notices");
     const empty = $("empty");
     body.replaceChildren();
-    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || $("who").value;
+    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || state.source;
     $("shown").textContent = narrowing ? notices.length + "건 표시 중" : "";
     if (!notices.length) {
       table.hidden = true;
@@ -568,13 +551,11 @@
     if (!body) return;
     const sources = data.sources || [];
     const keyDown = g2bKeyDown(sources);
-    const selected = $("who").value;
     body.replaceChildren();
     sources.forEach((source) => {
       const ok = linked(source);
       const tr = document.createElement("tr");
-      const value = "s:" + source.source;
-      if (selected === value) tr.className = "picked";
+      if (state.source === source.source) tr.className = "picked";
       const name = document.createElement("td");
       name.textContent = source.source || "—";
       const link = document.createElement("td");
@@ -585,9 +566,7 @@
       note.textContent = sourceRemark(source, keyDown);
       tr.append(name, link, count, note);
       tr.addEventListener("click", () => {
-        const select = $("who");
-        if (![...select.options].some((option) => option.value === value)) return;
-        select.value = select.value === value ? "" : value;
+        state.source = state.source === source.source ? "" : source.source;
         render();
       });
       body.append(tr);
@@ -642,7 +621,6 @@
       const data = await res.json();
       if (!data || !Array.isArray(data.notices) || !Array.isArray(data.sources)) throw new Error("형식 오류");
       state.data = data;
-      fillFilters(data);
       render();
     } catch (err) {
       showError("공고 데이터(data.json)를 읽지 못했습니다. 페이지를 새로고침하거나, 수집 워크플로가 한 번 끝났는지 확인해 주세요.");

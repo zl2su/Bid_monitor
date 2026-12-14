@@ -1018,7 +1018,7 @@
     "국방전자조달|DSS0029": {
       "key": "국방전자조달|DSS0029",
       "track": "api:국방전자조달",
-      "status": "active",
+      "status": "corrected",
       "miss": 0,
       "last_seen": "2026-12-14",
       "removed_on": "",

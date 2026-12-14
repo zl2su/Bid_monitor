@@ -96,12 +96,7 @@
   }
 
   function kindBadge(raw) {
-    const parts = splitKind(raw);
-    const badge = document.createElement("span");
-    badge.className = kindClass(raw);
-    badge.append(text("span", parts.kind, "kind-name"));
-    if (parts.cat) badge.append(text("span", parts.cat, "kind-cat"));
-    return badge;
+    return text("span", splitKind(raw).kind, kindClass(raw));
   }
 
   function kindClass(raw) {
@@ -414,7 +409,7 @@
     const head = document.createElement("tr");
     head.className = "group";
     const th = document.createElement("th");
-    th.colSpan = 9;
+    th.colSpan = 10;
     th.scope = "colgroup";
     th.append(document.createTextNode(label), text("span", String(rows.length), "gcount"));
     head.append(th);
@@ -434,17 +429,12 @@
     ddayCell.append(text("span", ddayText(days), "dday-badge " + ddayTone(days)));
 
     const kindCell = document.createElement("td");
-    kindCell.className = "kind";
-    const kinds = document.createElement("div");
-    kinds.className = "kind-row";
-    kinds.append(kindBadge(notice["구분"]));
-    if (notice.is_new) kinds.append(text("span", "신규", "badge-new"));
-    if (lifeOf(notice) === "corrected") kinds.append(text("span", "정정", "life-badge fix"));
-    if (lifeOf(notice) === "cancelled") kinds.append(text("span", "취소", "life-badge cancel"));
-    if (lifeOf(notice) === "removed") kinds.append(text("span", "원본 삭제됨", "life-badge gone"));
-    if (isPrespec(notice) && safeUrl(notice.bid_url)) kinds.append(text("span", "본공고 게시됨", "life-badge link"));
-    if (!isPrespec(notice) && safeUrl(notice.spec_url)) kinds.append(text("span", "사전규격 있음", "life-badge link"));
-    kindCell.append(kinds);
+    kindCell.className = "notice";
+    kindCell.append(kindBadge(notice["구분"]));
+
+    const catCell = document.createElement("td");
+    catCell.className = "cat";
+    catCell.textContent = splitKind(notice["구분"]).cat || "-";
 
     const titleCell = document.createElement("td");
     titleCell.className = "title";
@@ -463,6 +453,15 @@
     } else {
       block.append(text("span", title, "name"));
     }
+    const marks = document.createElement("div");
+    marks.className = "marks";
+    if (notice.is_new) marks.append(text("span", "신규", "badge-new"));
+    if (lifeOf(notice) === "corrected") marks.append(text("span", "정정", "life-badge fix"));
+    if (lifeOf(notice) === "cancelled") marks.append(text("span", "취소", "life-badge cancel"));
+    if (lifeOf(notice) === "removed") marks.append(text("span", "원본 삭제됨", "life-badge gone"));
+    if (isPrespec(notice) && safeUrl(notice.bid_url)) marks.append(text("span", "본공고 게시됨", "life-badge link"));
+    if (!isPrespec(notice) && safeUrl(notice.spec_url)) marks.append(text("span", "사전규격 있음", "life-badge link"));
+    if (marks.childNodes.length) block.append(marks);
     block.append(text("div", agencyLine(notice), "agency"));
     const extra = extraBlock(notice);
     if (extra) block.append(extra);
@@ -511,7 +510,7 @@
     qual.className = "qual desk";
     qual.append(qualNode(notice));
 
-    tr.append(ddayCell, kindCell, titleCell, demand, amt, posted, due, method, qual);
+    tr.append(ddayCell, kindCell, catCell, titleCell, demand, amt, posted, due, method, qual);
     frag.append(tr);
     return frag;
   }

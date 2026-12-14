@@ -2,7 +2,7 @@
 
 방위사업청, 국방부, 국방전자조달, 조달청 서울지방조달청, 나라장터, ADD, 군수사, 국방기술진흥연구소, 국방기술품질원, IITP, NIA, NIPA, KEIT의 ICT 관련 입찰공고를 모아 정적 페이지로 보여 줍니다.
 
-서버는 없습니다. GitHub Actions가 평일 오전 9시와 오후 2시(한국시간)에 수집기를 실행하고, 결과를 GitHub Pages에 올립니다. 저장소가 공개이면 호스팅 비용은 없습니다.
+서버는 없습니다. GitHub Actions가 평일 오전 9시와 오후 5시 30분(한국시간)에 수집기를 실행하고, 결과를 GitHub Pages에 올립니다. 저장소가 공개이면 호스팅 비용은 없습니다.
 
 사이트 주소: <https://zl2su.github.io/Bid_monitor/>
 
@@ -14,9 +14,10 @@
 2. **Actions 쓰기 권한.** `Settings` → `Actions` → `General` → `Workflow permissions`에서 **Read and write permissions**를 선택하고 저장합니다. 이 권한이 있어야 실행할 때마다 `data/seen.json`을 커밋해 ‘지난 확인 이후 신규’를 구분합니다. 조직에서 이 설정을 잠가 두었다면 저장소 관리자에게 같은 권한을 요청하세요.
 3. **Pages 켜기.** `Settings` → `Pages` → `Build and deployment` → **Source: GitHub Actions**를 선택합니다. 목록에 GitHub Actions가 없으면 1번 병합이 `main`에 반영됐는지 확인한 뒤 페이지를 새로고침하세요. 코드만으로는 Pages를 켤 수 없습니다. 공식 배포 액션도 `GITHUB_TOKEN`으로는 사이트 기능을 켜지 못합니다.
 4. **API 키 시크릿.** 아래 ‘API 키 등록’을 따릅니다. 키가 아직 없어도 3번까지 한 뒤 워크플로를 실행하면 됩니다. 게시판으로 수집하는 IITP, NIA, NIPA, KEIT는 동작하고, API 9개 출처는 `API 키 대기`로 표시됩니다.
-5. **첫 실행.** `Actions` → `입찰공고 수집 및 배포` → **Run workflow** → **Run workflow**. 배포 작업까지 초록색이 되면 위 주소에서 페이지가 열립니다. 배포 단계만 실패한 실행은 Pages를 켠 뒤 같은 워크플로를 다시 실행하면 됩니다.
+5. **한국 러너.** 수집은 저장소에 등록된 self-hosted 러너에서 실행됩니다. 라벨은 `self-hosted`, `box-kr`이고 이름은 grokbox-kr입니다. 나라장터 사전규격 API와 IITP는 해외 망을 막아서 GitHub 호스티드 러너에서는 접속이 실패합니다. 러너가 켜져 있어야 수집이 시작됩니다. Pages에 올리는 배포 작업만 GitHub 호스티드 러너(`ubuntu-latest`)를 씁니다. 수집 결과를 `main`에 푸시할 때도 같은 `GITHUB_TOKEN`을 씁니다.
+6. **첫 실행.** `Actions` → `입찰공고 수집 및 배포` → **Run workflow** → **Run workflow**. 배포 작업까지 초록색이 되면 위 주소에서 페이지가 열립니다. 배포 단계만 실패한 실행은 Pages를 켠 뒤 같은 워크플로를 다시 실행하면 됩니다. `main`에 `site/`(수집 결과 `site/data.json`은 제외)나 `run.py` 변경이 올라오면 Run workflow를 누르지 않아도 같은 워크플로가 실행됩니다.
 
-이후에는 평일 09:00과 17:30(KST)에 자동으로 다시 수집합니다. 공휴일이어도 평일이면 실행됩니다. GitHub 예약 작업은 수분 늦어질 수 있습니다.
+이후에는 평일 09:00과 17:30(KST)에 자동으로 다시 수집합니다. 공휴일이어도 평일이면 실행됩니다. GitHub 예약 작업은 수분 늦어질 수 있습니다. 배포되는 페이지는 `app.js`와 `style.css`에 커밋 번호를 붙여 이전 스크립트가 남지 않게 하고, 공고 JSON은 열 때마다 다시 받습니다.
 
 ## API 키 등록
 

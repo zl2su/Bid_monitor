@@ -907,7 +907,7 @@
     "국방전자조달|UAZ0034": {
       "key": "국방전자조달|UAZ0034",
       "track": "api:국방전자조달",
-      "status": "corrected",
+      "status": "active",
       "miss": 0,
       "last_seen": "2026-12-14",
       "removed_on": "",
@@ -1284,7 +1284,7 @@
     "국방전자조달|LGM0035": {
       "key": "국방전자조달|LGM0035",
       "track": "api:국방전자조달",
-      "status": "corrected",
+      "status": "active",
       "miss": 0,
       "last_seen": "2026-12-14",
       "removed_on": "",

@@ -556,7 +556,7 @@ def sort_key(r):
 def main(kr_only=False):
     prev = load_prev_site()
     if kr_only:
-        jobs = {"site:" + KR_SITE: src_iitp, KR_API: src_prespec}
+        jobs = {"site:" + KR_SITE: src_iitp_all, KR_API: src_prespec}
     else:
         jobs = {"site:" + k: v for k, v in SITE.items()}
         jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs[KR_API] = src_prespec

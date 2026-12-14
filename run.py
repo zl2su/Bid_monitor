@@ -468,7 +468,12 @@ def key_waiting(x):
 def api_note(x, name):
     if x[0] == "ok": return f"{name} API 정상"
     if key_waiting(x): return KEY_WAIT
-    return f"{name} API 오류: {x[1][:80]}"
+    msg = x[1] if len(x) > 1 else ""
+    if any(s in msg for s in ("키 오류", "SERVICE_KEY", "SERVICE_KE", "OpenAPI")):
+        return f"{name} 키 승인 대기"
+    if overseas_block(x):
+        return f"{name} 국내 수집 대기"
+    return f"{name} API 오류"
 
 def overseas_block(res):
     """GitHub 호스티드 러너에서 국내 사이트에 막힌 경우."""
@@ -586,9 +591,10 @@ def main(kr_only=False):
             ok_tracks.add(name)
     # 해외 망에서 막힌 출처는 성공으로 세지 않는다. 빠진 공고를 삭제·취소로 보지 않기 위해서다.
     blocked = set()
-    if overseas_block(results.get("site:" + KR_SITE)):
+    # 조회 자체가 실패하면(해외 차단이든 키 오류든) 지난 공고를 삭제 판정에 넣지 않는다.
+    if results.get("site:" + KR_SITE, ("error",))[0] != "ok":
         blocked.add("site:" + KR_SITE)
-    if overseas_block(results.get(KR_API)):
+    if results.get(KR_API, ("error",))[0] != "ok":
         blocked.add(KR_API)
     ok_tracks -= blocked
     today = NOW.strftime("%Y-%m-%d")

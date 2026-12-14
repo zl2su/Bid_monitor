@@ -49,11 +49,22 @@ def item_key(rec):
 def empty_history():
     return {"items": {}}
 
+def notice_track(rec):
+    track = rec.get("track") or ""
+    if track:
+        return track
+    kind = str(rec.get("구분") or "")
+    if rec.get("prespec") or kind.startswith("사전규격"):
+        return "api:사전규격"
+    if rec.get("source") == "IITP":
+        return "site:IITP"
+    return ""
+
 def hold_tracks(history, notices, tracks):
     """접속에 실패한 출처의 지난 공고를 이력에 남긴다. 이미 있는 항목은 바꾸지 않는다."""
     items = history.setdefault("items", {})
     for rec in notices or []:
-        track = rec.get("track") or ""
+        track = notice_track(rec)
         if track not in tracks:
             continue
         key = item_key(rec)
@@ -68,7 +79,7 @@ def hold_tracks(history, notices, tracks):
             "removed_on": rec.get("removed_on") or "",
             "changes": list(rec.get("changes") or []),
             "ord": ord_num(rec.get("ord")),
-            "latest": _copy_latest(rec),
+            "latest": dict(_copy_latest(rec), track=track),
         }
     return history
 

@@ -86,6 +86,36 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(gone["removed_on"], "2026-12-12")
         self.assertEqual(gone["url"], "https://example.test/gone")
 
+    def test_pages_only_iitp_and_prespec_survive_hosted_failure(self):
+        """호스티드 수집이 읽은 git 데이터에 없고, 직전 배포에만 있던 5+5건."""
+        previous = []
+        for i in range(5):
+            previous.append(notice(
+                id=f"iitp-{4624+i}", source="IITP", track="site:IITP", via="기관 사이트",
+                title=f"IITP 유지 {i}", notice_no=f"IITP{i}-000", base_no=f"IITP{i}",
+                url=f"https://example.test/iitp{i}", life="active",
+            ))
+        for i, src in enumerate(["조달청 서울", "조달청 서울", "조달청 서울", "나라장터", "나라장터"]):
+            previous.append(notice(
+                id=f"spec-R26BD{i}", source=src, prespec=True, 구분="사전규격",
+                title=f"사전규격 {i}", notice_no=f"R26BD{i}", base_no=f"R26BD{i}",
+                track="api:사전규격", url=f"https://example.test/spec{i}",
+                deadline="2026-12-20 18:00", life="active",
+            ))
+        h = history.empty_history()
+        history.hold_tracks(h, previous, {"site:IITP", "api:사전규격"})
+        live = notice(id="bid-live", title="계속 보이는 공고", notice_no="R26BK88-000", base_no="R26BK88")
+        for day in ("2026-12-14", "2026-12-15"):
+            h = history.apply_history(h, [live], {"api:나라장터", "api:국방전자조달", "site:NIA"}, day)
+        shown = history.display_notices(h)
+        iitp = [n for n in shown if n["source"] == "IITP"]
+        specs = [n for n in shown if n.get("prespec")]
+        self.assertEqual(len(iitp), 5)
+        self.assertEqual(len(specs), 5)
+        self.assertEqual(sum(1 for n in specs if n["source"] == "조달청 서울"), 3)
+        self.assertEqual(sum(1 for n in specs if n["source"] == "나라장터"), 2)
+        self.assertTrue(all(n["life"] == "active" for n in iitp + specs))
+
     def test_failed_fetch_does_not_delete_or_cancel_while_others_succeed(self):
         h = history.empty_history()
         iitp = notice(id="iitp-1", source="IITP", track="site:IITP", via="기관 사이트",

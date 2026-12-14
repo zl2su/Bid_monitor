@@ -472,7 +472,7 @@ def src_d2b():
     return out
 
 # ---------- 실행 ----------
-SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp,  "IITP_사업공고": src_iitp_iris}
+SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP_입찰공고": src_iitp,  "IITP_사업공고": src_iitp_iris}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
 PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/", "ADD": "https://www.add.re.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}

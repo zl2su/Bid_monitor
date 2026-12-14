@@ -447,13 +447,8 @@ def src_d2b():
         se = it.get("pblancSe") or ""
 
         # 개별 공고 상세 URL을 확보한 경우에만 연결
-        # detail_url = ""  # 상세 URL 생성 로직 추가 필요
+        detail_url = ""  # 상세 URL 생성 로직 추가 필요
         # 변경 방향
-        detail_url = get_d2b_detail_url(
-            notice_no=str(it.get("pblancNo") or ""),
-            title=title
-        )
-
         row = rec(tag, "국방전자조달 API", title, detail_url, publisher, fmt_amount(it.get("bsicExpt") or 0),
                   dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
                   blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt))

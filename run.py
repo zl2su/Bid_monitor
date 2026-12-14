@@ -344,7 +344,7 @@ def src_iitp_iris():
     html = get(list_url).text
     out = []
     # 상세 링크로 보이는 앵커만 채택한다. 사이트가 JS/API 렌더링으로 바뀌면 빈 결과를 반환한다.
-    for m in re.finditer(r'<a\\b([^>]*?)href\\s*=\\s*["\\']([^"\\']+)["\\']([^>]*)>(.*?)</a>', html, re.I | re.S):
+    for m in re.finditer(r"<a\\b([^>]*?)href\\s*=\\s*\\"([^\\"]+)\\"([^>]*)>(.*?)</a>", html, re.I | re.S):
         attrs, href, tail, raw_title = m.groups()
         title = clean(unescape(re.sub(r'<[^>]+>', ' ', raw_title)))
         href = unescape(href).strip()
@@ -359,7 +359,7 @@ def src_iitp_iris():
             continue
         # 링크 주변 행에서 게시일을 찾는다. 없으면 빈 값으로 둔다.
         around = html[max(0, m.start()-1200):min(len(html), m.end()+1200)]
-        dm = re.search(r'20\\d{2}[.\\-/]\\s?\\d{1,2}[.\\-/]\\s?\\d{1,2}', clean(around))
+        dm = re.search(r"20\\d{2}[.\\-/]\\s?\\d{1,2}[.\\-/]\\s?\\d{1,2}", clean(around))
         posted = parse_dt(dm.group(0)) if dm else ""
         qs = parse_qs(parsed.query)
         ident = next((vals[0] for k, vals in qs.items() if k.lower() in ("id", "seq", "article_seq", "ntt_id", "idx", "no")), "")

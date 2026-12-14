@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false };
+  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false, source: "" };
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -132,34 +132,6 @@
       .join(" ").toLowerCase();
   }
 
-  function fillFilters(data) {
-    const select = $("who");
-    const current = select.value;
-    select.replaceChildren(new Option("전체", ""));
-    const sources = document.createElement("optgroup");
-    sources.label = "출처";
-    (data.sources || []).forEach((source) => {
-      sources.append(new Option(source.source + " · " + source.count, "s:" + source.source));
-    });
-    select.append(sources);
-    const agencies = [];
-    const seen = new Set();
-    (data.notices || []).forEach((notice) => {
-      const name = (notice.agency || "").trim();
-      if (!name || seen.has(name)) return;
-      seen.add(name);
-      agencies.push(name);
-    });
-    agencies.sort((a, b) => a.localeCompare(b, "ko"));
-    if (agencies.length) {
-      const group = document.createElement("optgroup");
-      group.label = "공고·수요기관";
-      agencies.forEach((name) => group.append(new Option(name, "a:" + name)));
-      select.append(group);
-    }
-    if ([...select.options].some((option) => option.value === current)) select.value = current;
-  }
-
   function renderStats(data) {
     const notices = data.notices || [];
     const bids = notices.filter((notice) => !isPrespec(notice));
@@ -184,6 +156,18 @@
       chip.addEventListener("click", () => applyChip(key));
       root.append(chip);
     });
+    if (state.source) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip on source-chip";
+      chip.setAttribute("aria-label", state.source + " 필터 해제");
+      chip.append(text("span", state.source + " ✕"));
+      chip.addEventListener("click", () => {
+        state.source = "";
+        render();
+      });
+      root.append(chip);
+    }
     if (waiting > 0) {
       const chip = document.createElement("span");
       chip.className = "chip wait";
@@ -197,6 +181,7 @@
       state.set = "live";
       state.onlyNew = false;
       state.soon = false;
+      state.source = "";
     } else if (key === "new") {
       state.onlyNew = !state.onlyNew;
     } else if (key === "soon") {
@@ -229,7 +214,6 @@
   function selectedNotices(data) {
     const q = $("q").value.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-    const who = $("who").value;
     return (data.notices || [])
       .filter((notice) => {
         if (state.set === "prespec") {
@@ -243,8 +227,7 @@
         }
         if (state.soon && !within3(ddayOf(notice.deadline))) return false;
         if (state.onlyNew && !notice.is_new) return false;
-        if (who.startsWith("s:") && notice.source !== who.slice(2)) return false;
-        if (who.startsWith("a:") && notice.agency !== who.slice(2)) return false;
+        if (state.source && notice.source !== state.source) return false;
         if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
         return true;
       })
@@ -389,7 +372,7 @@
     const table = $("notices");
     const empty = $("empty");
     body.replaceChildren();
-    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || $("who").value;
+    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || state.source;
     $("shown").textContent = narrowing ? notices.length + "건 표시 중" : "";
     if (!notices.length) {
       table.hidden = true;
@@ -526,6 +509,70 @@
     return frag;
   }
 
+  function keyError(note) {
+    return /API 키|키 오류|키 필요|키 승인|SERVICE_KEY/.test(note || "");
+  }
+
+  function g2bKeyDown(sources) {
+    const g2b = sources.find((source) => source.source === "나라장터");
+    if (!g2b) return false;
+    return keyError(g2b.note) || g2b.status !== "ok";
+  }
+
+  function linked(source) {
+    if (source.source === "나라장터" && keyError(source.note)) return false;
+    return source.status === "ok";
+  }
+
+  function sourceRemark(source, keyDown) {
+    const name = source.source;
+    if (name === "방위사업청" || name === "군수사" || name === "국방부") return "국방전자조달로 수집";
+    if (name === "국기연") return "자체 게시판 없음(나라장터·국방전자조달)";
+    if ((name === "조달청 서울" || name === "ADD" || name === "기품원") && keyDown) return "나라장터 입찰공고는 키 승인 후 반영";
+    if (name === "조달청 서울") return "서울지방조달청 공고는 나라장터로 수집";
+    if (name === "ADD" || name === "기품원") return "나라장터·국방전자조달로 수집";
+    if (name === "나라장터" && keyDown) return "나라장터 키 승인 대기";
+    if (name === "나라장터") return "나라장터 정상";
+    if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
+    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT") {
+      return source.status === "ok" ? "게시판 정상" : "게시판 접속 실패";
+    }
+    return source.status === "ok" ? "정상" : "오류";
+  }
+
+  function countLabel(source) {
+    const count = source.count ?? 0;
+    const prespec = source.prespec || 0;
+    return prespec > 0 ? count + " · 사전규격 " + prespec : String(count);
+  }
+
+  function renderOrg(data) {
+    const body = $("org-body");
+    if (!body) return;
+    const sources = data.sources || [];
+    const keyDown = g2bKeyDown(sources);
+    body.replaceChildren();
+    sources.forEach((source) => {
+      const ok = linked(source);
+      const tr = document.createElement("tr");
+      if (state.source === source.source) tr.className = "picked";
+      const name = document.createElement("td");
+      name.textContent = source.source || "—";
+      const link = document.createElement("td");
+      link.append(text("span", ok ? "O" : "X", "link-mark " + (ok ? "yes" : "no")));
+      const count = document.createElement("td");
+      count.textContent = countLabel(source);
+      const note = document.createElement("td");
+      note.textContent = sourceRemark(source, keyDown);
+      tr.append(name, link, count, note);
+      tr.addEventListener("click", () => {
+        state.source = state.source === source.source ? "" : source.source;
+        render();
+      });
+      body.append(tr);
+    });
+  }
+
   function renderSources(data) {
     const body = $("source-body");
     body.replaceChildren();
@@ -556,6 +603,7 @@
     renderBanner(data);
     renderStats(data);
     renderNotices(data);
+    renderOrg(data);
     renderSources(data);
   }
 
@@ -573,7 +621,6 @@
       const data = await res.json();
       if (!data || !Array.isArray(data.notices) || !Array.isArray(data.sources)) throw new Error("형식 오류");
       state.data = data;
-      fillFilters(data);
       render();
     } catch (err) {
       showError("공고 데이터(data.json)를 읽지 못했습니다. 페이지를 새로고침하거나, 수집 워크플로가 한 번 끝났는지 확인해 주세요.");
@@ -583,6 +630,13 @@
   $("filters").addEventListener("input", render);
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
+  $("org-toggle").addEventListener("click", () => {
+    const panel = $("org-panel");
+    const open = panel.hidden;
+    panel.hidden = !open;
+    $("org-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("org-toggle").classList.toggle("on", open);
+  });
   document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
   });

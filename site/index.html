@@ -29,12 +29,6 @@
           <label for="q">검색</label>
           <input id="q" type="search" placeholder="사업명, 기관, 출처" autocomplete="off" enterkeyhint="search">
         </div>
-        <div class="field">
-          <label for="who">출처·기관</label>
-          <select id="who">
-            <option value="">전체</option>
-          </select>
-        </div>
         <div class="toggles">
           <div class="segment sort-segment" role="group" aria-label="정렬">
             <button type="button" id="sort-deadline" class="on" data-sort="deadline" aria-pressed="true">마감순</button>
@@ -45,6 +39,21 @@
       <div class="bar-meta">
         <div class="chips" id="stats" aria-label="요약"></div>
         <p class="shown" id="shown" aria-live="polite"></p>
+        <button type="button" id="org-toggle" class="org-toggle" aria-expanded="false" aria-controls="org-panel">기관별 현황</button>
+      </div>
+      <div id="org-panel" class="org-panel" hidden>
+        <table class="org-table">
+          <caption class="visually-hidden">기관별 연결 현황</caption>
+          <thead>
+            <tr>
+              <th scope="col">기관</th>
+              <th scope="col">연결</th>
+              <th scope="col">공고 수</th>
+              <th scope="col">비고</th>
+            </tr>
+          </thead>
+          <tbody id="org-body"></tbody>
+        </table>
       </div>
     </div>
   </div>

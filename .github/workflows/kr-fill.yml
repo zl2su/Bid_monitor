@@ -1,0 +1,142 @@
+# 나라장터 사전규격과 IITP만 한국 러너에서 보충합니다.
+# 본 수집(monitor.yml)을 기다리지 않습니다. 기계가 꺼져 있으면 실행이 쌓이지 않게
+# 새 실행이 대기 중인 이전 실행을 취소합니다.
+# 데이터만 커밋하므로 monitor.yml의 push 조건(site/data.json 제외)을 다시 깨우지 않습니다.
+name: 국내 한정 수집
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 1-5"
+    - cron: "30 8 * * 1-5"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: bid-monitor-kr
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  fill:
+    runs-on: [self-hosted, box-kr]
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+          token: ${{ github.token }}
+
+      - name: Python 가상환경
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null 2>&1; then
+            echo "python3가 러너에 없습니다." >&2
+            exit 1
+          fi
+          if python3 -m venv .venv; then
+            .venv/bin/python -m pip install --upgrade pip
+            .venv/bin/python -m pip install -r requirements.txt
+            echo "PY=.venv/bin/python" >> "$GITHUB_ENV"
+          else
+            python3 -m pip install --user -r requirements.txt
+            echo "PY=python3" >> "$GITHUB_ENV"
+          fi
+
+      - name: 사전규격·IITP 수집
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: |
+          "$PY" run.py --kr-only
+
+      - name: 수집 상태 저장
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local credential.helper ""
+          AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ${AUTH}"
+          save_data() {
+            git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
+            if git diff --cached --quiet; then
+              echo "변경 없음"
+              return 0
+            fi
+            git commit -m "chore: 국내 한정 수집 반영"
+          }
+          save_data
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            if git rebase "origin/${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "push 경합, 최신 커밋에 다시 맞춥니다 ($attempt)"
+            git rebase --abort || true
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            "$PY" run.py --kr-only
+            save_data
+          done
+          exit 1
+
+      - name: 정적 파일 캐시 무효화
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          python3 - << 'PY'
+          import os
+          from pathlib import Path
+          sha = (os.environ.get("GITHUB_SHA") or "dev")[:7]
+          path = Path("site/index.html")
+          text = path.read_text(encoding="utf-8")
+          swaps = (
+              'href="style.css"',
+              'src="app.js"',
+              'href="favicon.svg"',
+              'href="favicon-32.png"',
+              'href="apple-touch-icon.png"',
+          )
+          for token in swaps:
+              quoted = token.split('"')[1]
+              newer = token.replace(quoted, f"{quoted}?v={sha}")
+              if token not in text:
+                  raise SystemExit(f"index.html에서 {quoted} 참조를 찾지 못했습니다.")
+              text = text.replace(token, newer, 1)
+          path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Pages 설정
+        uses: actions/configure-pages@v6
+
+      - name: 사이트 아티팩트 업로드
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          include-hidden-files: true
+
+  deploy:
+    needs: fill
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages에 배포
+        id: deployment
+        uses: actions/deploy-pages@v5

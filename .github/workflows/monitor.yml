@@ -1,8 +1,8 @@
 # 평일 09:00·17:30 KST에 공고를 수집하고 GitHub Pages로 배포합니다.
 # cron은 UTC입니다. 한국은 서머타임이 없어 UTC+9가 고정입니다.
 # 09:00 KST = 00:00 UTC, 17:30 KST = 08:30 UTC.
-# 사전규격 API와 IITP는 해외 망을 막으므로 수집은 한국 러너(box-kr)에서 합니다.
-# Pages 배포만 GitHub 호스티드 러너를 씁니다.
+# 이 워크플로는 GitHub 호스티드 러너만 씁니다. 해외에서 막히는 사전규격·IITP는
+# 마지막 결과를 유지하고, 국내 러너 워크플로(kr-fill.yml)가 깨어 있을 때 보충합니다.
 name: 입찰공고 수집 및 배포
 
 on:
@@ -17,8 +17,6 @@ on:
       - "!site/data.json"
       - "run.py"
 
-# contents: write — 수집 상태를 기본 브랜치에 커밋 (self-hosted도 GITHUB_TOKEN)
-# pages: write, id-token: write — 공식 GitHub Pages 배포
 permissions:
   contents: write
   pages: write
@@ -34,11 +32,8 @@ env:
 
 jobs:
   collect:
-    runs-on: [self-hosted, box-kr]
-    timeout-minutes: 25
-    permissions:
-      contents: write
-      pages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v7
@@ -47,28 +42,53 @@ jobs:
           persist-credentials: true
           token: ${{ github.token }}
 
-      - name: Python 가상환경
-        run: |
-          set -euo pipefail
-          if ! command -v python3 >/dev/null 2>&1; then
-            echo "python3가 러너에 없습니다." >&2
-            exit 1
-          fi
-          if python3 -m venv .venv; then
-            .venv/bin/python -m pip install --upgrade pip
-            .venv/bin/python -m pip install -r requirements.txt
-            echo "PY=.venv/bin/python" >> "$GITHUB_ENV"
-          else
-            echo "venv를 만들지 못해 사용자 디렉터리에 설치합니다."
-            python3 -m pip install --user -r requirements.txt
-            echo "PY=python3" >> "$GITHUB_ENV"
-          fi
+      - name: Python 설정
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: 의존성 설치
+        run: pip install -r requirements.txt
 
       - name: 공고 수집
         env:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: python run.py
+
+      - name: 수집 상태 저장
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          "$PY" run.py
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local credential.helper ""
+          AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ${AUTH}"
+          save_data() {
+            git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
+            if git diff --cached --quiet; then
+              echo "변경 없음"
+              return 0
+            fi
+            git commit -m "chore: 입찰공고 수집 상태 갱신"
+          }
+          save_data
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            if git rebase "origin/${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "push 경합, 최신 커밋에 다시 맞춥니다 ($attempt)"
+            git rebase --abort || true
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python run.py
+            save_data
+          done
+          exit 1
 
       - name: 정적 파일 캐시 무효화
         env:
@@ -105,28 +125,6 @@ jobs:
         with:
           path: site
           include-hidden-files: true
-
-      - name: 수집 상태 저장
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git checkout -- site/index.html
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --local credential.helper ""
-          AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
-          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ${AUTH}"
-          git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
-          if git diff --cached --quiet; then
-            echo "변경 없음"
-            exit 0
-          fi
-          git commit -m "chore: 입찰공고 수집 상태 갱신"
-          git fetch origin "${GITHUB_REF_NAME}"
-          git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
 
   deploy:
     needs: collect

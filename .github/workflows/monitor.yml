@@ -80,10 +80,19 @@ jobs:
           sha = (os.environ.get("GITHUB_SHA") or "dev")[:7]
           path = Path("site/index.html")
           text = path.read_text(encoding="utf-8")
-          text = text.replace('href="style.css"', f'href="style.css?v={sha}"', 1)
-          text = text.replace('src="app.js"', f'src="app.js?v={sha}"', 1)
-          if f"?v={sha}" not in text:
-              raise SystemExit("index.html에서 style.css 또는 app.js 참조를 찾지 못했습니다.")
+          swaps = (
+              'href="style.css"',
+              'src="app.js"',
+              'href="favicon.svg"',
+              'href="favicon-32.png"',
+              'href="apple-touch-icon.png"',
+          )
+          for token in swaps:
+              quoted = token.split('"')[1]
+              newer = token.replace(quoted, f"{quoted}?v={sha}")
+              if token not in text:
+                  raise SystemExit(f"index.html에서 {quoted} 참조를 찾지 못했습니다.")
+              text = text.replace(token, newer, 1)
           path.write_text(text, encoding="utf-8")
           print(f"asset version {sha}")
           PY

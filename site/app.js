@@ -557,7 +557,7 @@
 
   async function init() {
     try {
-      const res = await fetch("data.json", { cache: "no-cache" });
+      const res = await fetch("data.json?v=" + Date.now(), { cache: "no-cache" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (!data || !Array.isArray(data.notices) || !Array.isArray(data.sources)) throw new Error("형식 오류");

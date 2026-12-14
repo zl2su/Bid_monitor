@@ -14,7 +14,7 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
   data/detail_cache.json 상세 페이지에서 읽은 마감·금액
   site/data.json         정적 페이지가 읽는 같은 결과
 """
-import json, os, re, time, concurrent.futures as cf
+import json, os, re, sys, time, concurrent.futures as cf
 import history as life
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
@@ -36,6 +36,9 @@ UA = {
 }
 TO = CFG.get("http_timeout", 20)
 KEY_WAIT = "API 키 대기"
+DOMESTIC = "국내 대기"
+KR_SITE = "IITP"
+KR_API = "api:사전규격"
 
 def load(p, d):
     try:
@@ -467,16 +470,45 @@ def api_note(x, name):
     if key_waiting(x): return KEY_WAIT
     return f"{name} API 오류: {x[1][:80]}"
 
+def overseas_block(res):
+    """GitHub 호스티드 러너에서 국내 사이트에 막힌 경우."""
+    if not res or res[0] == "ok":
+        return False
+    msg = " ".join(str(x) for x in res[1:]).lower()
+    return any(s in msg for s in ("접속 실패", "해외", "connection", "timed out", "timeout", "disconnected", "reset by peer"))
+
+def domestic_wait_note(updated, prefix="국내 수집 대기"):
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?", updated or "")
+    if not m:
+        return prefix
+    clock = f"{int(m.group(2))}-{int(m.group(3))}"
+    if m.group(4):
+        clock += " " + m.group(4)
+    return f"{prefix}, 마지막 확인 {clock}"
+
+def load_prev_site():
+    path = os.path.join(SITE_DIR, "data.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
 def sort_key(r):
     d = r.get("deadline") or ""
     if not d: return ("1", "9999", r.get("title") or "")
     if len(d) == 10: d += " 23:59"  # 날짜만 있으면 그날 끝으로 본다
     return ("0", d, r.get("title") or "")
 
-def main():
-    jobs = {"site:" + k: v for k, v in SITE.items()}
-    jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs["api:사전규격"] = src_prespec
-    for k, u in PROBE.items(): jobs["probe:" + k] = probe(u)
+def main(kr_only=False):
+    prev = load_prev_site()
+    if kr_only:
+        jobs = {"site:" + KR_SITE: src_iitp, KR_API: src_prespec}
+    else:
+        jobs = {"site:" + k: v for k, v in SITE.items()}
+        jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs[KR_API] = src_prespec
+        for k, u in PROBE.items(): jobs["probe:" + k] = probe(u)
     results = {}
     with cf.ThreadPoolExecutor(12) as ex:
         futs = {ex.submit(fn): name for name, fn in jobs.items()}
@@ -493,8 +525,9 @@ def main():
     # 사이트 게시판 -> 상세 확인 후 레코드화
     site_recs = []
     for name in SITE:
-        st, val = results["site:" + name]
-        if st != "ok": continue
+        packed = results.get("site:" + name)
+        if not packed or packed[0] != "ok": continue
+        st, val = packed[0], packed[1]
         cand = [v for v in val if ict_match(v[2]) and not excluded(v[2]) and recent(v[5])]
         def build(v):
             src, via, title, url, agency, posted, rid = v
@@ -511,9 +544,10 @@ def main():
         results["site:" + name] = ("ok", val, len(cand))
 
     api_recs = []
-    for name in ("api:나라장터", "api:국방전자조달", "api:사전규격"):
-        st, val = results[name][:2]
-        if st == "ok": api_recs += [r for r in val if ict_match(r["title"]) and not excluded(r["title"])]
+    for name in ("api:나라장터", "api:국방전자조달", KR_API):
+        packed = results.get(name)
+        if not packed or packed[0] != "ok": continue
+        api_recs += [r for r in packed[1] if ict_match(r["title"]) and not excluded(r["title"])]
 
     # 중복 제거. 사전규격은 본공고와 같은 제목이어도 별도 행으로 둔다.
     merged = {}
@@ -547,11 +581,20 @@ def main():
     for name in SITE:
         if results.get("site:" + name, ("error",))[0] == "ok":
             ok_tracks.add("site:" + name)
-    for name in ("api:나라장터", "api:국방전자조달", "api:사전규격"):
+    for name in ("api:나라장터", "api:국방전자조달", KR_API):
         if results.get(name, ("error",))[0] == "ok":
             ok_tracks.add(name)
+    # 해외 망에서 막힌 출처는 성공으로 세지 않는다. 빠진 공고를 삭제·취소로 보지 않기 위해서다.
+    blocked = set()
+    if overseas_block(results.get("site:" + KR_SITE)):
+        blocked.add("site:" + KR_SITE)
+    if overseas_block(results.get(KR_API)):
+        blocked.add(KR_API)
+    ok_tracks -= blocked
     today = NOW.strftime("%Y-%m-%d")
-    hist = life.apply_history(load("history.json", {"items": {}}), recs, ok_tracks, today)
+    hist = load("history.json", {"items": {}})
+    life.hold_tracks(hist, prev.get("notices") or [], blocked)
+    hist = life.apply_history(hist, recs, ok_tracks, today)
     save("history.json", hist)
     keep = life.display_notices(hist)
 
@@ -566,7 +609,14 @@ def main():
     save("detail_cache.json", dict(sorted(DETAIL_CACHE.items())))
 
     # 기관별 상태
-    api_g = results["api:나라장터"]; api_d = results["api:국방전자조달"]; api_p = results["api:사전규격"]
+    api_g = results.get("api:나라장터", ("skip", ""))
+    api_d = results.get("api:국방전자조달", ("skip", ""))
+    api_p = results.get(KR_API, ("skip", ""))
+    iitp_wait = overseas_block(results.get("site:" + KR_SITE))
+    prespec_wait = overseas_block(api_p)
+    prev_by = {row.get("source"): row for row in (prev.get("sources") or [])}
+    wait_note = domestic_wait_note(prev.get("updated") or "")
+    prespec_note = domestic_wait_note(prev.get("updated") or "", "사전규격은 국내 수집 대기")
     G2B_COVER = ("나라장터", "조달청 서울", "ADD", "국기연", "기품원", "국방부", "IITP", "NIA", "NIPA", "KEIT")
     D2B_COVER = ("국방전자조달", "방위사업청", "군수사", "ADD", "국기연", "기품원", "국방부")
     EXTRA = {"국기연": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시)",
@@ -577,8 +627,20 @@ def main():
     for s in ORDER:
         n = sum(1 for r in keep if r["source"] == s and not r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
         n_pre = sum(1 for r in keep if r["source"] == s and r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
+        if kr_only and s != KR_SITE:
+            old = prev_by.get(s) or {}
+            note = old.get("note") or ""
+            if s == "나라장터":
+                note = re.sub(r"(?: · )?사전규격은 국내 수집 대기[^·]*", "", note).strip(" ·")
+                if prespec_wait:
+                    note = (note + " · " + prespec_note) if note else prespec_note
+            per.append({"source": s, "status": old.get("status") or "ok", "count": n, "prespec": n_pre, "note": note})
+            continue
+        if s == KR_SITE and iitp_wait:
+            per.append({"source": s, "status": DOMESTIC, "count": n, "prespec": n_pre, "note": wait_note})
+            continue
         notes, site_ok = [], False
-        if s in SITE:
+        if s in SITE and results.get("site:" + s):
             x = results["site:" + s]
             if x[0] == "ok":
                 site_ok = True; notes.append(f"기관 사이트 게시판 확인 (최근 {len(x[1])}건 중 ICT {x[2]}건)")
@@ -587,10 +649,13 @@ def main():
             notes.append("기관 사이트 직접 접속 불가")
         if s in EXTRA: notes.append(EXTRA[s])
         apis = []
-        if s in G2B_COVER:
+        if s in G2B_COVER and api_g[0] != "skip":
             apis.append((api_g, "나라장터"))
-            apis.append((api_p, "사전규격"))
-        if s in D2B_COVER: apis.append((api_d, "국방전자조달"))
+            if not prespec_wait and api_p[0] != "skip":
+                apis.append((api_p, "사전규격"))
+        if s in D2B_COVER and api_d[0] != "skip": apis.append((api_d, "국방전자조달"))
+        if prespec_wait and s == "나라장터":
+            notes.append(prespec_note)
         api_ok = any(x[0] == "ok" for x, _ in apis)
         if apis: notes.extend(api_note(x, nm) for x, nm in apis)
         if s == "IITP" and api_g[0] != "ok": notes.append("마감·금액은 나라장터 원문 확인 필요")
@@ -627,4 +692,4 @@ def main():
     print(f"사이트 데이터: {os.path.join(SITE_DIR, 'data.json')}")
 
 if __name__ == "__main__":
-    main()
+    main(kr_only="--kr-only" in sys.argv)

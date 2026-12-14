@@ -86,6 +86,37 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(gone["removed_on"], "2026-12-12")
         self.assertEqual(gone["url"], "https://example.test/gone")
 
+    def test_failed_fetch_does_not_delete_or_cancel_while_others_succeed(self):
+        h = history.empty_history()
+        iitp = notice(id="iitp-1", source="IITP", track="site:IITP", via="기관 사이트",
+                      notice_no="IITP-1-000", base_no="IITP-1", url="https://example.test/iitp",
+                      title="해외에서 못 여는 공고")
+        spec = notice(id="spec-kr", prespec=True, 구분="사전규격", title="사전규격 유지",
+                      notice_no="R26BD77", base_no="R26BD77", track="api:사전규격",
+                      url="https://example.test/spec-kr", deadline="2026-12-20 18:00")
+        live = notice(id="bid-live", title="계속 보이는 공고", notice_no="R26BK88-000",
+                      base_no="R26BK88", url="https://example.test/live")
+        h = history.apply_history(h, [iitp, spec, live], {"site:IITP", "api:사전규격", "api:나라장터"}, "2026-12-10")
+        # IITP와 사전규격 조회는 실패했다. 성공한 나라장터 목록에 그 공고가 없어도 삭제·취소가 아니다.
+        for day in ("2026-12-11", "2026-12-12"):
+            h = history.apply_history(h, [live], {"api:나라장터"}, day)
+        shown = {n["id"]: n for n in history.display_notices(h)}
+        self.assertEqual(shown["iitp-1"]["life"], "active")
+        self.assertEqual(shown["spec-kr"]["life"], "active")
+        self.assertEqual(shown["bid-live"]["life"], "active")
+
+    def test_hold_tracks_keeps_previous_notices_across_failed_fetches(self):
+        h = history.empty_history()
+        previous = notice(id="iitp-old", source="IITP", track="site:IITP", via="기관 사이트",
+                          notice_no="IITP-9-000", base_no="IITP-9", url="https://example.test/old",
+                          title="지난 국내 수집", life="active", last_seen="2026-12-10")
+        history.hold_tracks(h, [previous], {"site:IITP"})
+        h = history.apply_history(h, [], {"api:나라장터"}, "2026-12-12")
+        h = history.apply_history(h, [], {"api:나라장터"}, "2026-12-13")
+        kept = history.display_notices(h)[0]
+        self.assertEqual(kept["id"], "iitp-old")
+        self.assertEqual(kept["life"], "active")
+
     def test_failed_source_does_not_count_as_missing(self):
         h = history.empty_history()
         item = notice(id="nia-1", source="NIA", track="site:NIA", via="기관 사이트",

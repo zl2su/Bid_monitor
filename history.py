@@ -49,6 +49,29 @@ def item_key(rec):
 def empty_history():
     return {"items": {}}
 
+def hold_tracks(history, notices, tracks):
+    """접속에 실패한 출처의 지난 공고를 이력에 남긴다. 이미 있는 항목은 바꾸지 않는다."""
+    items = history.setdefault("items", {})
+    for rec in notices or []:
+        track = rec.get("track") or ""
+        if track not in tracks:
+            continue
+        key = item_key(rec)
+        if key in items:
+            continue
+        life = rec.get("life") or "active"
+        if life not in ("active", "corrected", "cancelled", "removed"):
+            life = "active"
+        items[key] = {
+            "key": key, "track": track, "status": life, "miss": 0,
+            "last_seen": (rec.get("last_seen") or "")[:10],
+            "removed_on": rec.get("removed_on") or "",
+            "changes": list(rec.get("changes") or []),
+            "ord": ord_num(rec.get("ord")),
+            "latest": _copy_latest(rec),
+        }
+    return history
+
 def _copy_latest(rec):
     keep = ("id", "source", "via", "구분", "title", "url", "agency", "amount", "deadline",
             "posted", "notice_no", "contract", "limits", "demand", "prespec", "base_no",

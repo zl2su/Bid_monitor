@@ -32,7 +32,7 @@
 
   function statusClass(status) {
     if (status === "ok") return "ok";
-    if (status === "API 키 대기") return "wait";
+    if (status === "API 키 대기" || status === "국내 대기") return "wait";
     return "err";
   }
 
@@ -520,11 +520,14 @@
   }
 
   function linked(source) {
+    if (source.status === "국내 대기") return true;
     if (source.source === "나라장터" && keyError(source.note)) return false;
     return source.status === "ok";
   }
 
   function sourceRemark(source, keyDown) {
+    const note = source.note || "";
+    if (note.indexOf("국내 수집 대기") === 0 || note.indexOf("사전규격은 국내 수집 대기") === 0) return note;
     const name = source.source;
     if (name === "방위사업청" || name === "군수사" || name === "국방부") return "국방전자조달로 수집";
     if (name === "국기연") return "자체 게시판 없음(나라장터·국방전자조달)";

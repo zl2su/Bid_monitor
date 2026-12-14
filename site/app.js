@@ -2,7 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null, sort: "deadline", life: "live" };
+  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false };
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -165,22 +165,46 @@
     const bids = notices.filter((notice) => !isPrespec(notice));
     const waiting = (data.sources || []).filter((source) => source.status === "API 키 대기").length;
     const items = [
-      ["게시 중", bids.filter((notice) => !isDropped(notice)).length, ""],
-      ["정정", bids.filter((notice) => lifeOf(notice) === "corrected").length, "fix"],
+      ["게시 중", bids.filter((notice) => !isDropped(notice)).length, "live"],
+      ["정정", bids.filter((notice) => lifeOf(notice) === "corrected").length, "corrected"],
       ["취소·삭제", bids.filter((notice) => isDropped(notice)).length, "drop"],
-      ["사전규격", notices.filter((notice) => isPrespec(notice)).length, ""],
+      ["사전규격", notices.filter((notice) => isPrespec(notice)).length, "prespec"],
       ["신규", bids.filter((notice) => notice.is_new && !isDropped(notice)).length, "new"],
       ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"]
     ];
-    if (waiting > 0) items.push(["API 키 대기", waiting, "wait"]);
     const root = $("stats");
     root.replaceChildren();
-    items.forEach(([label, num, cls]) => {
-      const chip = document.createElement("span");
-      chip.className = "chip" + (cls ? " " + cls : "");
+    items.forEach(([label, num, key]) => {
+      const on = key === "new" ? state.onlyNew : key === "soon" ? state.soon : state.set === key;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (on ? " on" : "") + (num === 0 && !on ? " zero" : "");
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
       chip.append(text("span", label), text("b", String(num)));
+      chip.addEventListener("click", () => applyChip(key));
       root.append(chip);
     });
+    if (waiting > 0) {
+      const chip = document.createElement("span");
+      chip.className = "chip wait";
+      chip.append(text("span", "API 키 대기"), text("b", String(waiting)));
+      root.append(chip);
+    }
+  }
+
+  function applyChip(key) {
+    if (key === "live") {
+      state.set = "live";
+      state.onlyNew = false;
+      state.soon = false;
+    } else if (key === "new") {
+      state.onlyNew = !state.onlyNew;
+    } else if (key === "soon") {
+      state.soon = !state.soon;
+    } else {
+      state.set = key;
+    }
+    render();
   }
 
   function renderBanner(data) {
@@ -206,18 +230,19 @@
     const q = $("q").value.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     const who = $("who").value;
-    const soon = $("soon").checked;
-    const onlyNew = $("only-new").checked;
-    const includePre = $("prespec").checked;
-    const life = state.life;
     return (data.notices || [])
       .filter((notice) => {
-        if (!includePre && isPrespec(notice)) return false;
-        if (life === "live" && isDropped(notice)) return false;
-        if (life === "corrected" && lifeOf(notice) !== "corrected") return false;
-        if (life === "drop" && !isDropped(notice)) return false;
-        if (soon && !within3(ddayOf(notice.deadline))) return false;
-        if (onlyNew && !notice.is_new) return false;
+        if (state.set === "prespec") {
+          if (!isPrespec(notice)) return false;
+        } else if (state.set === "corrected") {
+          if (isPrespec(notice) || lifeOf(notice) !== "corrected") return false;
+        } else if (state.set === "drop") {
+          if (isPrespec(notice) || !isDropped(notice)) return false;
+        } else if (isPrespec(notice) || isDropped(notice)) {
+          return false;
+        }
+        if (state.soon && !within3(ddayOf(notice.deadline))) return false;
+        if (state.onlyNew && !notice.is_new) return false;
         if (who.startsWith("s:") && notice.source !== who.slice(2)) return false;
         if (who.startsWith("a:") && notice.agency !== who.slice(2)) return false;
         if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
@@ -268,16 +293,6 @@
     state.sort = mode;
     document.querySelectorAll(".sort-segment button").forEach((button) => {
       const on = button.dataset.sort === mode;
-      button.classList.toggle("on", on);
-      button.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    render();
-  }
-
-  function setLife(mode) {
-    state.life = mode;
-    document.querySelectorAll(".life-segment button").forEach((button) => {
-      const on = button.dataset.life === mode;
       button.classList.toggle("on", on);
       button.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -374,12 +389,8 @@
     const table = $("notices");
     const empty = $("empty");
     body.replaceChildren();
-    const all = data.notices || [];
-    const bidTotal = all.filter((notice) => !isPrespec(notice)).length;
-    const specTotal = all.length - bidTotal;
-    const shownBids = notices.filter((notice) => !isPrespec(notice)).length;
-    const shownSpecs = notices.length - shownBids;
-    $("shown").textContent = "본공고 " + bidTotal + "건 중 " + shownBids + "건 · 사전규격 " + specTotal + "건 중 " + shownSpecs + "건";
+    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || $("who").value;
+    $("shown").textContent = narrowing ? notices.length + "건 표시 중" : "";
     if (!notices.length) {
       table.hidden = true;
       empty.hidden = false;
@@ -574,9 +585,6 @@
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
-  });
-  document.querySelectorAll(".life-segment button").forEach((button) => {
-    button.addEventListener("click", () => setLife(button.dataset.life));
   });
   paintClock();
   setInterval(paintClock, 60 * 1000);

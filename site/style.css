@@ -129,42 +129,7 @@ input[type="search"]:focus, select:focus {
   border-color: #8eafd0;
 }
 
-.toggles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-
-.toggle { position: relative; }
-
-.toggle input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.toggle span {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 0.8rem;
-  border-radius: 999px;
-  border: 1px solid #c9d3df;
-  background: #fff;
-  color: var(--ink);
-  font-size: 0.92rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.toggle input:checked + span {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: #fff;
-}
-
-.toggle input:focus-visible + span {
-  outline: 2px solid #8eafd0;
-  outline-offset: 2px;
-}
+.toggles { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
 .segment {
   display: inline-flex;
@@ -208,13 +173,16 @@ input[type="search"]:focus, select:focus {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
-  padding: 0.12rem 0.55rem;
+  padding: 0.16rem 0.6rem;
   border-radius: 999px;
   background: #fff;
   border: 1px solid var(--line);
   color: var(--muted);
+  font: inherit;
   font-size: 0.8rem;
   line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .chip b {
@@ -223,11 +191,28 @@ input[type="search"]:focus, select:focus {
   font-size: 0.92rem;
 }
 
-.chip.soon b { color: var(--hot-ink); }
-.chip.new b { color: var(--ok); }
+.chip.on {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.chip.on b { color: #fff; }
+
+.chip.zero {
+  color: #9aa6b2;
+  background: #f7f9fb;
+}
+
+.chip.zero b { color: #9aa6b2; }
+
+.chip.wait {
+  cursor: default;
+}
+
 .chip.wait b { color: var(--wait); }
-.chip.fix b { color: #9a3412; }
-.chip.drop b { color: #475569; }
+
+.chip:focus-visible { outline: 2px solid #8eafd0; outline-offset: 2px; }
 
 .shown {
   margin: 0;
@@ -533,7 +518,7 @@ tr.item:hover td { background: #f8fafc; }
   .segment { height: 36px; }
   .field, .field.grow, .field:not(.grow) { flex-basis: 100%; }
   .toggles { width: 100%; }
-  .toggle span { height: 36px; }
+  .chips { gap: 0.4rem; }
 
   #notices thead {
     position: absolute;

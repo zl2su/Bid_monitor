@@ -1380,7 +1380,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "api:사전규격"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "조달청 서울|R26BD00311805": {
       "key": "조달청 서울|R26BD00311805",
@@ -1414,7 +1417,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "api:사전규격"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "나라장터|R26BD00313770": {
       "key": "나라장터|R26BD00313770",
@@ -1450,7 +1456,10 @@
         ],
         "rebid": false,
         "track": "api:사전규격"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "조달청 서울|R26BD00314559": {
       "key": "조달청 서울|R26BD00314559",
@@ -1484,7 +1493,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "api:사전규격"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "나라장터|R26BD00311132": {
       "key": "나라장터|R26BD00311132",
@@ -1518,7 +1530,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "api:사전규격"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "IITP|iitp-4624": {
       "key": "IITP|iitp-4624",
@@ -1552,7 +1567,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "site:IITP"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "IITP|iitp-4622": {
       "key": "IITP|iitp-4622",
@@ -1586,7 +1604,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "site:IITP"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "IITP|iitp-4630": {
       "key": "IITP|iitp-4630",
@@ -1620,7 +1641,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "site:IITP"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "IITP|iitp-4629": {
       "key": "IITP|iitp-4629",
@@ -1654,7 +1678,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "site:IITP"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     },
     "IITP|iitp-4628": {
       "key": "IITP|iitp-4628",
@@ -1688,7 +1715,10 @@
         "bid_refs": [],
         "rebid": false,
         "track": "site:IITP"
-      }
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     }
   }
 }

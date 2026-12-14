@@ -445,7 +445,11 @@ def src_d2b():
         dl = parse_dt(it.get("biddocPresentnClosDt") or it.get("bidPartcptRegistClosDt") or "")
         publisher = blank(it.get("pblictInstt")) or blank(ornt)
         se = it.get("pblancSe") or ""
-        row = rec(tag, "국방전자조달 API", title, "https://www.d2b.go.kr/", publisher, fmt_amount(it.get("bsicExpt") or 0),
+
+        # 개별 공고 상세 URL을 확보한 경우에만 연결
+        detail_url = ""  # 상세 URL 생성 로직 추가 필요
+
+        row = rec(tag, "국방전자조달 API", title, detail_url, publisher, fmt_amount(it.get("bsicExpt") or 0),
                   dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
                   blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt))
         row.update(track="api:국방전자조달", base_no=str(it.get("pblancNo") or ""), ord=str(it.get("pblancOdr") or ""),

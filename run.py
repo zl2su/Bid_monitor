@@ -337,17 +337,45 @@ def src_iitp():
     return out
 
 def src_iitp_iris():
-    url = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
-
-    r = get(url)
-    html = r.text
-
+    """IITP IRIS 사업공고. 목록 HTML에 노출된 상세 링크만 수집하며 URL을 추정하지 않는다."""
+    from html import unescape
+    from urllib.parse import urljoin, urlparse, parse_qs
+    list_url = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
+    html = get(list_url).text
     out = []
-
-    # TODO: 실제 게시판 목록 응답 구조 확인 후 파싱
-    # 제목, 게시일, 게시글 번호, 상세 URL 추출
-
+    # 상세 링크로 보이는 앵커만 채택한다. 사이트가 JS/API 렌더링으로 바뀌면 빈 결과를 반환한다.
+    for m in re.finditer(r'<a\\b([^>]*?)href\\s*=\\s*["\\']([^"\\']+)["\\']([^>]*)>(.*?)</a>', html, re.I | re.S):
+        attrs, href, tail, raw_title = m.groups()
+        title = clean(unescape(re.sub(r'<[^>]+>', ' ', raw_title)))
+        href = unescape(href).strip()
+        if not title or len(title) < 5 or href.startswith(("javascript:", "#", "mailto:")):
+            continue
+        low = href.lower()
+        if not any(k in low for k in ("view", "detail", "article", "seq=", "idx=", "ntt")):
+            continue
+        detail_url = urljoin(list_url, href)
+        parsed = urlparse(detail_url)
+        if parsed.netloc.lower() not in ("www.iitp.kr", "iitp.kr"):
+            continue
+        # 링크 주변 행에서 게시일을 찾는다. 없으면 빈 값으로 둔다.
+        around = html[max(0, m.start()-1200):min(len(html), m.end()+1200)]
+        dm = re.search(r'20\\d{2}[.\\-/]\\s?\\d{1,2}[.\\-/]\\s?\\d{1,2}', clean(around))
+        posted = parse_dt(dm.group(0)) if dm else ""
+        qs = parse_qs(parsed.query)
+        ident = next((vals[0] for k, vals in qs.items() if k.lower() in ("id", "seq", "article_seq", "ntt_id", "idx", "no")), "")
+        if not ident:
+            ident = re.sub(r"[^A-Za-z0-9_-]", "", parsed.path.rsplit("/", 1)[-1])[:80]
+        if not ident:
+            continue
+        rid = "iitp-iris-" + ident
+        if any(x[6] == rid for x in out):
+            continue
+        out.append(("IITP", "IITP 사업공고", title, detail_url, "정보통신기획평가원", posted, rid))
     return out
+
+def src_iitp_all():
+    """IITP 입찰공고와 IRIS 사업공고를 하나의 기관 수집 결과로 합친다."""
+    return src_iitp() + src_iitp_iris()
 
 def iitp_detail_text(seq):
     def fn():
@@ -459,9 +487,11 @@ def src_d2b():
         publisher = blank(it.get("pblictInstt")) or blank(ornt)
         se = it.get("pblancSe") or ""
 
-        # 개별 공고 상세 URL을 확보한 경우에만 연결
-        detail_url = ""  # 상세 URL 생성 로직 추가 필요
-        # 변경 방향
+        # API 응답에 상세 URL 또는 화면 key가 실제로 포함된 경우에만 연결한다.
+        # pblancNo/pblancOdr만으로 화면 key를 추정하지 않는다.
+        direct_url = next((blank(it.get(k)) for k in ("detailUrl", "dtlUrl", "bidAnnounceUrl", "pblancUrl", "viewUrl", "url") if blank(it.get(k)).startswith("http")), "")
+        screen_key = next((blank(it.get(k)) for k in ("key", "bidKey", "pblancKey", "announceKey") if blank(it.get(k))), "")
+        detail_url = direct_url or (f"https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?key={quote(screen_key, safe='')}" if screen_key else "")
         row = rec(tag, "국방전자조달 API", title, detail_url, publisher, fmt_amount(it.get("bsicExpt") or 0),
                   dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
                   blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt))
@@ -472,7 +502,7 @@ def src_d2b():
     return out
 
 # ---------- 실행 ----------
-SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP_입찰공고": src_iitp,  "IITP_사업공고": src_iitp_iris}
+SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp_all}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
 PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/", "ADD": "https://www.add.re.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}
@@ -554,7 +584,7 @@ def main(kr_only=False):
         def build(v):
             src, via, title, url, agency, posted, rid = v
             key = rid
-            info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
+            info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" and rid.startswith("iitp-") and not rid.startswith("iitp-iris-") else url)
             row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
             base, odr = life.split_no(row.get("notice_no") or "")

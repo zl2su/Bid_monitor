@@ -526,6 +526,74 @@
     return frag;
   }
 
+  function keyError(note) {
+    return /API 키|키 오류|키 필요|키 승인|SERVICE_KEY/.test(note || "");
+  }
+
+  function g2bKeyDown(sources) {
+    const g2b = sources.find((source) => source.source === "나라장터");
+    if (!g2b) return false;
+    return keyError(g2b.note) || g2b.status !== "ok";
+  }
+
+  function linked(source) {
+    if (source.source === "나라장터" && keyError(source.note)) return false;
+    return source.status === "ok";
+  }
+
+  function sourceRemark(source, keyDown) {
+    const name = source.source;
+    if (name === "방위사업청" || name === "군수사" || name === "국방부") return "국방전자조달로 수집";
+    if (name === "국기연") return "자체 게시판 없음(나라장터·국방전자조달)";
+    if ((name === "조달청 서울" || name === "ADD" || name === "기품원") && keyDown) return "나라장터 입찰공고는 키 승인 후 반영";
+    if (name === "조달청 서울") return "서울지방조달청 공고는 나라장터로 수집";
+    if (name === "ADD" || name === "기품원") return "나라장터·국방전자조달로 수집";
+    if (name === "나라장터" && keyDown) return "나라장터 키 승인 대기";
+    if (name === "나라장터") return "나라장터 정상";
+    if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
+    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT") {
+      return source.status === "ok" ? "게시판 정상" : "게시판 접속 실패";
+    }
+    return source.status === "ok" ? "정상" : "오류";
+  }
+
+  function countLabel(source) {
+    const count = source.count ?? 0;
+    const prespec = source.prespec || 0;
+    return prespec > 0 ? count + " · 사전규격 " + prespec : String(count);
+  }
+
+  function renderOrg(data) {
+    const body = $("org-body");
+    if (!body) return;
+    const sources = data.sources || [];
+    const keyDown = g2bKeyDown(sources);
+    const selected = $("who").value;
+    body.replaceChildren();
+    sources.forEach((source) => {
+      const ok = linked(source);
+      const tr = document.createElement("tr");
+      const value = "s:" + source.source;
+      if (selected === value) tr.className = "picked";
+      const name = document.createElement("td");
+      name.textContent = source.source || "—";
+      const link = document.createElement("td");
+      link.append(text("span", ok ? "O" : "X", "link-mark " + (ok ? "yes" : "no")));
+      const count = document.createElement("td");
+      count.textContent = countLabel(source);
+      const note = document.createElement("td");
+      note.textContent = sourceRemark(source, keyDown);
+      tr.append(name, link, count, note);
+      tr.addEventListener("click", () => {
+        const select = $("who");
+        if (![...select.options].some((option) => option.value === value)) return;
+        select.value = select.value === value ? "" : value;
+        render();
+      });
+      body.append(tr);
+    });
+  }
+
   function renderSources(data) {
     const body = $("source-body");
     body.replaceChildren();
@@ -556,6 +624,7 @@
     renderBanner(data);
     renderStats(data);
     renderNotices(data);
+    renderOrg(data);
     renderSources(data);
   }
 
@@ -583,6 +652,13 @@
   $("filters").addEventListener("input", render);
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
+  $("org-toggle").addEventListener("click", () => {
+    const panel = $("org-panel");
+    const open = panel.hidden;
+    panel.hidden = !open;
+    $("org-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("org-toggle").classList.toggle("on", open);
+  });
   document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
   });

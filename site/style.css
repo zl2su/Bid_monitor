@@ -221,6 +221,71 @@ input[type="search"]:focus, select:focus {
   font-variant-numeric: tabular-nums;
 }
 
+.org-toggle {
+  margin-left: auto;
+  height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid #c9d3df;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.org-toggle.on {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.org-toggle:focus-visible { outline: 2px solid #8eafd0; outline-offset: 2px; }
+
+.org-panel {
+  margin: 0 0 0.75rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+}
+
+.org-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.org-table th, .org-table td {
+  padding: 0.4rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.org-table th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  background: #fbfcfe;
+}
+
+.org-table tbody tr { cursor: pointer; }
+.org-table tbody tr:hover td { background: #f8fafc; }
+.org-table tr.picked td { background: #e7eef6; }
+.org-table td:nth-child(3) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.link-mark {
+  display: inline-flex;
+  min-width: 1.4rem;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.link-mark.yes { color: var(--ok); }
+.link-mark.no { color: var(--err); }
+
 main { padding: 0.85rem 0 2rem; }
 
 .banner {

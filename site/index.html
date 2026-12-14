@@ -45,6 +45,21 @@
       <div class="bar-meta">
         <div class="chips" id="stats" aria-label="요약"></div>
         <p class="shown" id="shown" aria-live="polite"></p>
+        <button type="button" id="org-toggle" class="org-toggle" aria-expanded="false" aria-controls="org-panel">기관별 현황</button>
+      </div>
+      <div id="org-panel" class="org-panel" hidden>
+        <table class="org-table">
+          <caption class="visually-hidden">기관별 연결 현황</caption>
+          <thead>
+            <tr>
+              <th scope="col">기관</th>
+              <th scope="col">연결</th>
+              <th scope="col">공고 수</th>
+              <th scope="col">비고</th>
+            </tr>
+          </thead>
+          <tbody id="org-body"></tbody>
+        </table>
       </div>
     </div>
   </div>

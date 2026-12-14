@@ -48,7 +48,6 @@
             <input id="prespec" type="checkbox">
             <span>사전규격 포함</span>
           </label>
-          <button type="button" id="expand-all" class="expand-all" aria-pressed="false">전체 펼치기</button>
           <div class="segment sort-segment" role="group" aria-label="정렬">
             <button type="button" id="sort-deadline" class="on" data-sort="deadline" aria-pressed="true">마감순</button>
             <button type="button" id="sort-posted" data-sort="posted" aria-pressed="false">최신순</button>
@@ -74,7 +73,8 @@
         <caption class="visually-hidden">입찰공고. 마감이 가까운 순이며, 한국시간 주 단위로 묶여 있습니다.</caption>
         <colgroup>
           <col class="c-dday">
-          <col class="c-kind">
+          <col class="c-notice">
+          <col class="c-cat">
           <col class="c-title">
           <col class="c-demand">
           <col class="c-amt">
@@ -82,12 +82,12 @@
           <col class="c-due">
           <col class="c-method">
           <col class="c-qual">
-          <col class="c-chev">
         </colgroup>
         <thead>
           <tr>
             <th scope="col">D-day</th>
-            <th scope="col">구분</th>
+            <th scope="col" class="notice">공고</th>
+            <th scope="col" class="cat">분류</th>
             <th scope="col">사업명</th>
             <th scope="col">수요기관</th>
             <th scope="col" class="num-head">금액</th>
@@ -95,7 +95,6 @@
             <th scope="col">마감</th>
             <th scope="col">계약방법</th>
             <th scope="col">참가자격</th>
-            <th scope="col"><span class="visually-hidden">상세</span></th>
           </tr>
         </thead>
         <tbody id="notice-body"></tbody>

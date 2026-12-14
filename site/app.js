@@ -85,9 +85,18 @@
     return s ? s : "-";
   }
 
-  function kindLabel(raw) {
-    const s = String(raw || "").trim();
-    return s ? s.replace(/\s+/g, "·") : "공고";
+  function splitKind(raw) {
+    const s = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!s) return { kind: "공고", cat: "" };
+    const space = s.indexOf(" ");
+    let kind = space === -1 ? s : s.slice(0, space);
+    const cat = space === -1 ? "" : s.slice(space + 1);
+    if (/^(정정|긴급|취소)공고$/.test(kind)) kind = kind.slice(0, -2);
+    return { kind: kind, cat: cat };
+  }
+
+  function kindBadge(raw) {
+    return text("span", splitKind(raw).kind, kindClass(raw));
   }
 
   function kindClass(raw) {
@@ -161,9 +170,9 @@
       ["취소·삭제", bids.filter((notice) => isDropped(notice)).length, "drop"],
       ["사전규격", notices.filter((notice) => isPrespec(notice)).length, ""],
       ["신규", bids.filter((notice) => notice.is_new && !isDropped(notice)).length, "new"],
-      ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"],
-      ["API 키 대기", waiting, "wait"]
+      ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"]
     ];
+    if (waiting > 0) items.push(["API 키 대기", waiting, "wait"]);
     const root = $("stats");
     root.replaceChildren();
     items.forEach(([label, num, cls]) => {
@@ -282,67 +291,31 @@
     return Number(m[2]) + "-" + Number(m[3]) + (m[4] || "");
   }
 
-  function detailBox(notice) {
-    const box = document.createElement("dl");
-    box.className = "facts";
-    const wrap = document.createElement("div");
-    wrap.append(text("dt", "공고번호"), text("dd", dash(notice.notice_no)));
-    box.append(wrap);
+  function extraBlock(notice) {
+    const box = document.createElement("div");
+    box.className = "row-extra";
     (notice.changes || []).forEach((change) => {
-      const row = document.createElement("div");
       const from = change.field === "마감" ? shortWhen(change.from) : (change.from || "-");
       const to = change.field === "마감" ? shortWhen(change.to) : (change.to || "-");
-      row.append(text("dt", "변경"), text("dd", change.field + " " + from + " → " + to + " (" + (change.detected || "") + ")"));
-      box.append(row);
+      box.append(text("div", change.field + " " + from + " → " + to + " (" + (change.detected || "") + ")"));
     });
     if (lifeOf(notice) === "removed") {
-      const row = document.createElement("div");
-      row.append(text("dt", "삭제"), text("dd", "원본 목록에서 확인되지 않음 · 마지막 수집 " + shortWhen(notice.last_seen || notice.removed_on)));
-      box.append(row);
+      box.append(text("div", "원본 목록에서 확인되지 않음 · 마지막 수집 " + shortWhen(notice.last_seen || notice.removed_on)));
     }
     [["사전규격", notice.spec_url, notice.spec_title], ["본공고", notice.bid_url, notice.bid_title], ["이전 공고", notice.rebid_url, notice.rebid_title]]
       .forEach(([label, url, title]) => {
         const href = safeUrl(url);
         if (!href) return;
-        const row = document.createElement("div");
-        const dd = document.createElement("dd");
+        const line = document.createElement("div");
         const link = document.createElement("a");
         link.href = href;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = title || label;
-        dd.append(link);
-        row.append(text("dt", label), dd);
-        box.append(row);
+        line.append(document.createTextNode(label + " "), link);
+        box.append(line);
       });
-    return box;
-  }
-
-  function allExpanded() {
-    const items = [...document.querySelectorAll("#notice-body tr.item")];
-    return items.length > 0 && items.every((row) => row.classList.contains("open"));
-  }
-
-  function syncExpandAll() {
-    const button = $("expand-all");
-    if (!button) return;
-    const open = allExpanded();
-    button.textContent = open ? "전체 접기" : "전체 펼치기";
-    button.setAttribute("aria-pressed", open ? "true" : "false");
-  }
-
-  function setAllOpen(open) {
-    document.querySelectorAll("#notice-body tr.item").forEach((row) => {
-      const detail = row.nextElementSibling;
-      const button = row.querySelector(".chev button");
-      row.classList.toggle("open", open);
-      if (detail && detail.classList.contains("detail")) detail.hidden = !open;
-      if (button) {
-        button.setAttribute("aria-expanded", open ? "true" : "false");
-        button.setAttribute("aria-label", open ? "상세 접기" : "상세 열기");
-      }
-    });
-    syncExpandAll();
+    return box.childNodes.length ? box : null;
   }
 
   const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -367,8 +340,9 @@
     const agency = String(notice.agency || "").trim();
     const demand = String(notice.demand || "").trim();
     const same = compactName(agency) && compactName(agency) === compactName(demand);
-    if (!agency || same) return source || "—";
-    return [agency, source].filter(Boolean).join(" · ");
+    const head = (!agency || same) ? (source || "—") : [agency, source].filter(Boolean).join(" · ");
+    const no = String(notice.notice_no || "").trim();
+    return no ? head + " · " + no : head;
   }
 
   function paintClock() {
@@ -418,7 +392,6 @@
     empty.hidden = true;
     if (state.sort === "posted") {
       notices.forEach((notice) => body.append(rowPair(notice)));
-      syncExpandAll();
       return;
     }
     const open = notices.filter((notice) => bottomRank(notice) === 0);
@@ -429,7 +402,6 @@
     GROUPS.forEach(([key, label]) => appendGroup(label, buckets[key]));
     appendGroup("마감됨", closed);
     appendGroup("취소·삭제", dropped);
-    syncExpandAll();
   }
 
   function appendGroup(label, rows) {
@@ -457,17 +429,12 @@
     ddayCell.append(text("span", ddayText(days), "dday-badge " + ddayTone(days)));
 
     const kindCell = document.createElement("td");
-    kindCell.className = "kind";
-    const kinds = document.createElement("div");
-    kinds.className = "kind-row";
-    kinds.append(text("span", kindLabel(notice["구분"]), kindClass(notice["구분"])));
-    if (notice.is_new) kinds.append(text("span", "신규", "badge-new"));
-    if (lifeOf(notice) === "corrected") kinds.append(text("span", "정정", "life-badge fix"));
-    if (lifeOf(notice) === "cancelled") kinds.append(text("span", "취소", "life-badge cancel"));
-    if (lifeOf(notice) === "removed") kinds.append(text("span", "원본 삭제됨", "life-badge gone"));
-    if (isPrespec(notice) && safeUrl(notice.bid_url)) kinds.append(text("span", "본공고 게시됨", "life-badge link"));
-    if (!isPrespec(notice) && safeUrl(notice.spec_url)) kinds.append(text("span", "사전규격 있음", "life-badge link"));
-    kindCell.append(kinds);
+    kindCell.className = "notice";
+    kindCell.append(kindBadge(notice["구분"]));
+
+    const catCell = document.createElement("td");
+    catCell.className = "cat";
+    catCell.textContent = splitKind(notice["구분"]).cat || "-";
 
     const titleCell = document.createElement("td");
     titleCell.className = "title";
@@ -486,7 +453,18 @@
     } else {
       block.append(text("span", title, "name"));
     }
+    const marks = document.createElement("div");
+    marks.className = "marks";
+    if (notice.is_new) marks.append(text("span", "신규", "badge-new"));
+    if (lifeOf(notice) === "corrected") marks.append(text("span", "정정", "life-badge fix"));
+    if (lifeOf(notice) === "cancelled") marks.append(text("span", "취소", "life-badge cancel"));
+    if (lifeOf(notice) === "removed") marks.append(text("span", "원본 삭제됨", "life-badge gone"));
+    if (isPrespec(notice) && safeUrl(notice.bid_url)) marks.append(text("span", "본공고 게시됨", "life-badge link"));
+    if (!isPrespec(notice) && safeUrl(notice.spec_url)) marks.append(text("span", "사전규격 있음", "life-badge link"));
+    if (marks.childNodes.length) block.append(marks);
     block.append(text("div", agencyLine(notice), "agency"));
+    const extra = extraBlock(notice);
+    if (extra) block.append(extra);
     const card = document.createElement("div");
     card.className = "card-grid";
     function pair(label, node) {
@@ -532,41 +510,8 @@
     qual.className = "qual desk";
     qual.append(qualNode(notice));
 
-    const chev = document.createElement("td");
-    chev.className = "chev";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", "상세 열기");
-    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6.2 8 10.2l4.5-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    chev.append(button);
-
-    const detail = document.createElement("tr");
-    detail.className = "detail";
-    detail.hidden = true;
-    const detailCell = document.createElement("td");
-    detailCell.colSpan = 10;
-    detailCell.append(detailBox(notice));
-    detail.append(detailCell);
-
-    function setOpen(open) {
-      tr.classList.toggle("open", open);
-      detail.hidden = !open;
-      button.setAttribute("aria-expanded", open ? "true" : "false");
-      button.setAttribute("aria-label", open ? "상세 접기" : "상세 열기");
-      syncExpandAll();
-    }
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
-      setOpen(detail.hidden);
-    });
-    tr.addEventListener("click", (event) => {
-      if (event.target.closest("a, button")) return;
-      setOpen(detail.hidden);
-    });
-
-    tr.append(ddayCell, kindCell, titleCell, demand, amt, posted, due, method, qual, chev);
-    frag.append(tr, detail);
+    tr.append(ddayCell, kindCell, catCell, titleCell, demand, amt, posted, due, method, qual);
+    frag.append(tr);
     return frag;
   }
 
@@ -627,7 +572,6 @@
   $("filters").addEventListener("input", render);
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
-  $("expand-all").addEventListener("click", () => setAllOpen(!allExpanded()));
   document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
   });

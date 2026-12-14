@@ -525,22 +525,34 @@
     return source.status === "ok";
   }
 
+  function cleanNote(note) {
+    return String(note || "").split(" · ").map((part) => part.trim()).filter((part) => part && !/[{}]|OpenAPI|SERVICE_|API 오류|API 키 오류/.test(part)).join(" · ");
+  }
+
   function sourceRemark(source, keyDown) {
-    const note = source.note || "";
-    if (note.indexOf("국내 수집 대기") === 0 || note.indexOf("사전규격은 국내 수집 대기") === 0) return note;
+    const note = cleanNote(source.note || "");
+    const domestic = note.split(" · ").filter((part) => part.indexOf("국내 수집 대기") !== -1);
     const name = source.source;
     if (name === "방위사업청" || name === "군수사" || name === "국방부") return "국방전자조달로 수집";
     if (name === "국기연") return "자체 게시판 없음(나라장터·국방전자조달)";
     if ((name === "조달청 서울" || name === "ADD" || name === "기품원") && keyDown) return "나라장터 입찰공고는 키 승인 후 반영";
     if (name === "조달청 서울") return "서울지방조달청 공고는 나라장터로 수집";
     if (name === "ADD" || name === "기품원") return "나라장터·국방전자조달로 수집";
-    if (name === "나라장터" && keyDown) return "나라장터 키 승인 대기";
-    if (name === "나라장터") return "나라장터 정상";
-    if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
-    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT") {
-      return source.status === "ok" ? "게시판 정상" : "게시판 접속 실패";
+    function withDomestic(base) {
+      const extra = domestic.filter((part) => base.indexOf(part) === -1);
+      return extra.concat([base]).filter(Boolean).join(" · ");
     }
-    return source.status === "ok" ? "정상" : "오류";
+    if (name === "나라장터" && keyDown) return withDomestic("나라장터 키 승인 대기");
+    if (name === "나라장터") return withDomestic("나라장터 정상");
+    if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
+    let base;
+    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT") {
+      base = source.status === "국내 대기" ? (domestic[0] || "국내 수집 대기") : (source.status === "ok" ? "게시판 정상" : "게시판 접속 실패");
+    } else {
+      base = source.status === "ok" ? "정상" : "오류";
+    }
+    const extra = domestic.filter((part) => base.indexOf(part) === -1);
+    return extra.concat([base]).filter(Boolean).join(" · ");
   }
 
   function countLabel(source) {
@@ -590,7 +602,7 @@
         const td = document.createElement("td");
         td.dataset.label = label;
         if (index === 1) td.append(text("span", source.status || "error", "pill " + statusClass(source.status)));
-        else if (index === 4) td.append(text("span", value, "note"));
+        else if (index === 4) td.append(text("span", cleanNote(value) || "—", "note"));
         else td.textContent = value;
         tr.append(td);
       });

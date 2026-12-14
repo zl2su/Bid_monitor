@@ -336,6 +336,19 @@ def src_iitp():
         out.append(("IITP", "기관 사이트", it["title"], url, "정보통신기획평가원", it.get("reg_dt", ""), f"iitp-{it['article_seq']}"))
     return out
 
+def src_iitp_iris():
+    url = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
+
+    r = get(url)
+    html = r.text
+
+    out = []
+
+    # TODO: 실제 게시판 목록 응답 구조 확인 후 파싱
+    # 제목, 게시일, 게시글 번호, 상세 URL 추출
+
+    return out
+
 def iitp_detail_text(seq):
     def fn():
         s, h = iitp_session()
@@ -459,7 +472,7 @@ def src_d2b():
     return out
 
 # ---------- 실행 ----------
-SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp}
+SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp,  "IITP_사업공고": src_iitp_iris}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
 PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/", "ADD": "https://www.add.re.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}

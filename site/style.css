@@ -390,7 +390,7 @@ tr.item:hover td { background: #f8fafc; }
 .dday-badge.mid { background: var(--mid-bg); color: var(--mid-ink); }
 .dday-badge.late { background: var(--late-bg); color: var(--late-ink); }
 
-.title-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.18rem; min-width: 0; }
+.title-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.18rem; min-width: 0; overflow-wrap: anywhere;}
 
 .kind {
   display: inline-flex;
@@ -441,11 +441,6 @@ tr.item:hover td { background: #f8fafc; }
 }
 
 .name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  
   color: var(--link);
   font-weight: 700;
   line-height: 1.4;

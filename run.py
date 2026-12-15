@@ -375,14 +375,17 @@ def iris_diagnose(html, session=None):
     for m in list(re.finditer(r"PBD\d+", html))[:2]:
         print("[IRIS 진단] PBD 주변: " + clean(html[max(0, m.start() - 150): m.end() + 150]))
     print("[IRIS 진단] 화면 안 주소: " + ", ".join(ends(html)[:15]))
-    srcs = [u for u in re.findall(r"""<script[^>]+src=["']([^"']+)""", html) if not re.search(r"jquery|bootstrap|swiper|slick|polyfill", u, re.I)]
-    print("[IRIS 진단] 스크립트: " + ", ".join(srcs[:12]))
-    for u in srcs[:8]:
+    print("[IRIS 진단] v-for: " + " | ".join(re.findall(r'v-for="([^"]+)"', html)[:8]))
+    print("[IRIS 진단] 링크/클릭: " + " | ".join((re.findall(r'(?::href|@click|onclick)="([^"]*(?:view|iris|item)[^"]*)"', html))[:8]))
+    allsrc = re.findall(r"""<script[^>]+src=["']([^"']+)""", html)
+    print(f"[IRIS 진단] 스크립트 {len(allsrc)}개: " + ", ".join(allsrc[:40]))
+    pat = r"iris|api|ajax|list|notice|pbanc|bsns|program|S1T44C51|board"
+    for u in [x for x in allsrc if not re.search(r"jquery|bootstrap|swiper|slick|polyfill|purify|vue\.min|axios\.min", x, re.I)][:30]:
         try:
             url = u if u.startswith("http") else "https://www.iitp.kr" + (u if u.startswith("/") else "/" + u)
             if "iitp.kr" not in url: continue
             t = (session or requests).get(url, headers=UA, timeout=TO).text[:400000]
-            e = [x for x in ends(t) if re.search(r"iris|api|ajax|list|notice|pbanc|bsns", x, re.I)][:12]
+            e = [x for x in ends(t) if re.search(pat, x, re.I)][:12]
             if e: print(f"[IRIS 진단] {u} 안 주소: " + ", ".join(e))
         except Exception as ex:
             print(f"[IRIS 진단] {u} 읽기 실패: {redact(str(ex))[:80]}")

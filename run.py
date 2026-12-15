@@ -367,7 +367,7 @@ def parse_iris(html):
         out.append((m.group(0), clean(max(texts, key=len))) + _iris_dates(" ".join(parts)))
     return out
 
-def iris_diagnose(html, session=None):
+def iris_diagnose(html, session=None, headers=None):
     """사업공고 목록을 못 읽었을 때, 실제 데이터 주소를 찾을 단서를 로그에 남긴다(공개 페이지의 구조 정보만)."""
     def ends(t): return sorted(set(re.findall(r"""["']([^"'\s<>]*(?:\.do|/api/)[^"'\s<>]*)["']""", t)))
     body = clean(re.sub(r"(?is)<(script|style).*?</\1>", " ", html))
@@ -389,15 +389,42 @@ def iris_diagnose(html, session=None):
             if e: print(f"[IRIS 진단] {u} 안 주소: " + ", ".join(e))
         except Exception as ex:
             print(f"[IRIS 진단] {u} 읽기 실패: {redact(str(ex))[:80]}")
+    def excerpt(t, pat, w=220, cap=4000):
+        spans = []
+        for m in re.finditer(pat, t):
+            a, b = max(0, m.start() - w), min(len(t), m.end() + w)
+            if spans and a <= spans[-1][1]: spans[-1][1] = b
+            else: spans.append([a, b])
+        return " ⟫ ".join(re.sub(r"\s+", " ", t[a:b]) for a, b in spans)[:cap]
+    ses = session or requests
+    base = "https://www.iitp.kr"
+    try:  # 사업공고 화면 전용 스크립트의 관련 부분
+        t = ses.get(base + "/lib/vue/programs/vue-iris.js", headers=UA, timeout=TO).text
+        print(f"[IRIS 진단] vue-iris.js {len(t)}자 발췌: " + excerpt(t, r"axios|list\.do|makeViewLink|link_url|params|csrf"))
+        t2 = ses.get(base + "/lib/vue/vue-axios-common.js", headers=UA, timeout=TO).text
+        print("[IRIS 진단] vue-axios-common.js 앞부분: " + re.sub(r"\s+", " ", t2)[:1200])
+    except Exception as ex:
+        print("[IRIS 진단] vue-iris.js 읽기 실패: " + redact(str(ex))[:100])
+    # 목록 주소에 여러 방식으로 물어보고 응답 모양을 남긴다
+    q = {"sort": "latest", "cpage": 1, "rows": 5}
+    tries = [("GET+ajax", lambda: ses.get(IRIS_LIST, params=q, headers={**UA, "X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}, timeout=TO)),
+             ("POST json", lambda: ses.post(IRIS_LIST, json=q, headers={**(headers or UA), "Accept": "application/json"}, timeout=TO)),
+             ("POST form", lambda: ses.post(IRIS_LIST, data=q, headers={**(headers or UA), "X-Requested-With": "XMLHttpRequest"}, timeout=TO))]
+    for name, fn in tries:
+        try:
+            r = fn()
+            print(f"[IRIS 진단] 시도 {name}: {r.status_code} {r.headers.get('content-type', '')} {len(r.text)}자 → " + re.sub(r"\s+", " ", r.text)[:500])
+        except Exception as ex:
+            print(f"[IRIS 진단] 시도 {name} 실패: {redact(str(ex))[:100]}")
     return [x for x in ends(html) if re.search(r"iris|api", x, re.I)][:3]
 
 def src_iitp_iris():
-    s, _ = iitp_session()  # 용역 게시판과 같은 세션(쿠키)으로 접속
+    s, hdr = iitp_session()  # 용역 게시판과 같은 세션(쿠키)으로 접속
     r = s.get(IRIS_LIST + "?sort=latest&cpage=1&rows=30", headers=UA, timeout=TO)
     r.raise_for_status()
     rows = parse_iris(r.text)
     if not rows:
-        hints = iris_diagnose(r.text, s)
+        hints = iris_diagnose(r.text, s, hdr)
         raise RuntimeError("IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: " + (", ".join(hints) or "없음"))
     out = []
     for rid, title, start, end in rows:

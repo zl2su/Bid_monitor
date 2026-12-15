@@ -134,13 +134,13 @@
 
   function renderStats(data) {
     const notices = data.notices || [];
-    const bids = notices.filter((notice) => !isPrespec(notice));
+    const bids = notices.filter((notice) => !isPrespec(notice) && !isClosed(notice));
     const waiting = (data.sources || []).filter((source) => source.status === "API 키 대기").length;
     const items = [
       ["게시 중", bids.filter((notice) => !isDropped(notice)).length, "live"],
       ["정정", bids.filter((notice) => lifeOf(notice) === "corrected").length, "corrected"],
       ["취소·삭제", bids.filter((notice) => isDropped(notice)).length, "drop"],
-      ["사전규격", notices.filter((notice) => isPrespec(notice)).length, "prespec"],
+      ["사전규격", notices.filter((notice) => isPrespec(notice) && !isClosed(notice)).length, "prespec"],
       ["신규", bids.filter((notice) => notice.is_new && !isDropped(notice)).length, "new"],
       ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"]
     ];
@@ -216,6 +216,7 @@
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
     return (data.notices || [])
       .filter((notice) => {
+        if (isClosed(notice)) return false; // 마감일이 지난 공고는 숨긴다
         if (state.set === "prespec") {
           if (!isPrespec(notice)) return false;
         } else if (state.set === "corrected") {
@@ -243,7 +244,18 @@
     return life === "cancelled" || life === "removed";
   }
 
+  function kstNow() {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    return p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute;
+  }
+
+  // 마감 시각이 있으면 시각까지 비교하고, 날짜만 있으면 그날이 끝날 때까지 남긴다.
   function isClosed(notice) {
+    const due = String(notice.deadline || "");
+    if (due.length > 10 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(due)) return due.slice(0, 16) < kstNow();
     const days = ddayOf(notice.deadline);
     return days != null && days < 0;
   }

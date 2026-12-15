@@ -418,20 +418,84 @@ def iris_diagnose(html, session=None, headers=None):
             print(f"[IRIS 진단] 시도 {name} 실패: {redact(str(ex))[:100]}")
     return [x for x in ends(html) if re.search(r"iris|api", x, re.I)][:3]
 
+IRIS_NO_DATE = re.compile(r"^(\d{4})[.\-/]?(\d{2})[.\-/]?(\d{2})(?:[ T]?(\d{2}):?(\d{2}))?")
+
+def iris_date(v):
+    """'2026-12-28', '20261228', '2026.12.28 15:00' 같은 값을 'YYYY-MM-DD[ HH:MM]'로. 날짜가 아니면 빈 값."""
+    v = str(v or "").strip()
+    if not re.fullmatch(r"\d{4}[.\-/]?\d{2}[.\-/]?\d{2}(?:[ T]?\d{2}:?\d{2}(?::?\d{2})?)?", v): return ""
+    m = IRIS_NO_DATE.match(v)
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" + (f" {m.group(4)}:{m.group(5)}" if m.group(4) else "")
+
+def parse_iris_json(items):
+    """사업공고 목록 JSON(list)에서 (id, 제목, 접수 시작, 접수 마감)을 뽑는다. 필드 이름은 키워드로 찾는다."""
+    rows, no_end = [], 0
+    for it in items:
+        if not isinstance(it, dict): continue
+        rid = str(it.get("id") or it.get("seq") or "").strip()
+        title = next((str(it[k]).strip() for k in ("title", "subject", "name", "nm") if it.get(k)), "")
+        if not title:  # 이름을 모르는 필드: 날짜·주소가 아닌 가장 긴 글을 제목으로
+            cands = [str(v) for k, v in it.items() if isinstance(v, str) and not iris_date(v) and not re.match(r"https?://|/", v) and k not in ("id", "link_url")]
+            title = clean(max(cands, key=len)) if cands else ""
+        start = end = ""
+        for k, v in it.items():
+            if not isinstance(v, str): continue
+            rng = re.search(r"(\d{4}[.\-]\d{2}[.\-]\d{2}(?:\s+\d{2}:\d{2})?)\s*~\s*(\d{4}[.\-]\d{2}[.\-]\d{2}(?:\s+\d{2}:\d{2})?)", v)
+            if rng: start, end = iris_date(rng.group(1)), iris_date(rng.group(2)); break
+            d = iris_date(v)
+            if not d: continue
+            if re.search(r"end|clos|dead|expir|fin|to_|_to|until|mag|마감", k, re.I): end = end or d
+            elif re.search(r"start|strt|begin|bgn|from|open|rcpt|시작", k, re.I): start = start or d
+            elif re.search(r"reg|date|dt", k, re.I): start = start or d
+        if not (rid and title): continue
+        if not end: no_end += 1; continue  # 마감을 모르는 공고는 만료를 판단할 수 없어 담지 않는다
+        rows.append((rid, title, start, end))
+    return rows, no_end
+
+def iris_api_url(session):
+    """vue-axios-common.js 가 axiosPostLink 에 붙이는 앞부분을 읽어 목록 API 주소를 만든다."""
+    prefix = "/link-svc/api"
+    try:
+        t = session.get("https://www.iitp.kr/lib/vue/vue-axios-common.js", headers=UA, timeout=TO).text
+        body = re.search(r"function axiosPostLink\(.*?\)\s*\{(.*?)\n\}", t, re.S)
+        var = re.search(r"api_url\s*=\s*(\w+)\s*\+\s*url", body.group(1)).group(1) if body else ""
+        val = re.search(r"let\s+" + re.escape(var) + r"\s*=\s*[\"']([^\"']+)", t) if var else None
+        if val: prefix = val.group(1)
+    except Exception:
+        pass
+    return "https://www.iitp.kr" + prefix + "/iris/list.do"
+
 def src_iitp_iris():
-    s, hdr = iitp_session()  # 용역 게시판과 같은 세션(쿠키)으로 접속
-    r = s.get(IRIS_LIST + "?sort=latest&cpage=1&rows=30", headers=UA, timeout=TO)
-    r.raise_for_status()
-    rows = parse_iris(r.text)
+    s, hdr = iitp_session()  # 용역 게시판과 같은 세션(쿠키·보안토큰)으로 접속
+    page = s.get(IRIS_LIST + "?sort=latest&cpage=1&rows=30", headers=UA, timeout=TO)
+    page.raise_for_status()
+    seq = re.search(r"cms_menu_seq[\"']?\s*[:=]\s*[\"']?(\d+)", page.text)  # 화면 안에 있으면 그 값, 없으면 메뉴 번호(S1T44C51 → 51)
+    seq = seq.group(1) if seq else re.search(r"S\d+T\d+C(\d+)", IRIS_LIST).group(1)
+    url = iris_api_url(s)
+    r = s.post(url, json={"cms_menu_seq": seq, "cpage": 1, "rows": 30, "keyword": "", "condition": "", "sort": "latest"}, headers=hdr, timeout=TO)
+    try: j = r.json()
+    except ValueError: j = {}
+    items = j.get("list") or []
+    if j.get("result") == "SUCCESS" and items:
+        rows, no_end = parse_iris_json(items)
+        if rows:
+            out = []
+            for rid, title, start, end in rows:
+                out.append(("IITP", "기관 사이트", title, IRIS_VIEW + rid, "정보통신기획평가원", start, "iitp-iris-" + rid,
+                            {"deadline": end, "amount": "", "notice_no": rid, "contract": "", "limits": [], "demand": ""}))
+            return out
+        print("[IRIS] 첫 항목: " + json.dumps(items[0], ensure_ascii=False)[:600])
+        raise RuntimeError(f"IITP 사업공고 목록은 받았으나 마감일 필드를 찾지 못함 (필드: {', '.join(items[0].keys())})")
+    if j.get("result") == "SUCCESS":
+        return []  # 목록이 정말 비어 있음
+    # 예상한 응답이 아니면 화면 쪽 단서를 남기고 실패로 처리
+    print(f"[IRIS] API 응답 {r.status_code}: " + re.sub(r"\s+", " ", r.text)[:300])
+    rows = parse_iris(page.text)
     if not rows:
-        hints = iris_diagnose(r.text, s, hdr)
-        raise RuntimeError("IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: " + (", ".join(hints) or "없음"))
-    out = []
-    for rid, title, start, end in rows:
-        # 마지막 항목은 상세 확인 없이 쓰는 값: 접수 마감일을 마감으로 본다
-        out.append(("IITP", "기관 사이트", title, IRIS_VIEW + rid, "정보통신기획평가원", start, "iitp-iris-" + rid,
-                    {"deadline": end, "amount": "", "notice_no": rid, "contract": "", "limits": [], "demand": ""}))
-    return out
+        hints = iris_diagnose(page.text, s, hdr)
+        raise RuntimeError(f"IITP 사업공고 API 응답 이상({r.status_code}) · 주소 {url.replace('https://www.iitp.kr', '')} · 단서: " + (", ".join(hints) or "없음"))
+    return [("IITP", "기관 사이트", t, IRIS_VIEW + rid, "정보통신기획평가원", st, "iitp-iris-" + rid,
+             {"deadline": en, "amount": "", "notice_no": rid, "contract": "", "limits": [], "demand": ""}) for rid, t, st, en in rows if en]
 
 def iitp_detail_text(seq):
     def fn():

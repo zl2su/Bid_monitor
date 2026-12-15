@@ -480,10 +480,10 @@ def d2b_decision_no(it, code, no):
     """판단번호(물품·용역) 또는 공사번호(시설)를 찾는다. (판단번호, 연도)를 돌려준다.
     응답에 전용 항목이 있으면 그것을 쓰고, 없으면 'G2B 공고번호'(예: 2025UMM001700246-01)나
     '통합참조번호'(예: 2025UMM00246) 모양의 값에서 뽑는다."""
-    dcsn = d2b_field(it, "cntrwkNo", "dcsnNumb", "csrtNumb", "jdgmnNo", "jdgmnNumb")
+    dcsn = d2b_field(it, "dcsNo", "cntrwkNo", "dcsnNumb", "csrtNumb", "jdgmnNo", "jdgmnNumb")
     if dcsn:
         m = re.match(r"^(\d{4})-", dcsn)
-        return dcsn, (m.group(1) if m else d2b_field(it, "pblancYear") or d2b_field(it, "pblancDate")[:4])
+        return dcsn, (m.group(1) if m else d2b_field(it, "demandYear", "pblancYear") or d2b_field(it, "pblancDate")[:4])
     digits = no[len(code):]
     for v in it.values():
         if not isinstance(v, str) or re.search(r"\s", v): continue
@@ -504,7 +504,7 @@ def d2b_detail_url(it):
     se = d2b_field(it, "pblancSeCode") or next((c for k, c in D2B_SE_CODE if k in d2b_field(it, "pblancSe")), "")
     if not (no and odr and code and se): return ""
     dcsn, year = d2b_decision_no(it, code, no)
-    year = d2b_field(it, "pblancYear") or year
+    year = d2b_field(it, "demandYear", "pblancYear") or year
     if not (dcsn and year): return ""
     date = re.sub(r"\D", "", d2b_field(it, "pblancDate"))[:8]
     cont = next((c for k, c in D2B_CONT_CODE if k in d2b_field(it, "cntrctMth")), "")

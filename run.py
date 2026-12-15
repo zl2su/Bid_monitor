@@ -340,26 +340,61 @@ def src_iitp():
 IRIS_LIST = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
 IRIS_VIEW = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/view.do?id="
 
+def _iris_dates(text):
+    d = re.search(r"(\d{4})[.\-](\d{2})[.\-](\d{2})\s*~\s*(\d{4})[.\-](\d{2})[.\-](\d{2})", text)
+    return ("-".join(d.group(1, 2, 3)), "-".join(d.group(4, 5, 6))) if d else ("", "")
+
 def parse_iris(html):
-    """IITP 주요사업 > (현)사업공고 목록 HTML에서 (id, 제목, 접수 시작일, 접수 마감일)을 뽑는다."""
-    hits = list(re.finditer(r"<a\b[^>]*?(PBD\d+)[^>]*>(.*?)</a>", html, re.S))  # href 든 onclick 이든 태그 안에 공고 id 가 있으면 된다
+    """IITP 주요사업 > (현)사업공고 목록 HTML에서 (id, 제목, 접수 시작일, 접수 마감일)을 뽑는다.
+    1차: 공고 id(PBD…)가 들어 있는 <a> 태그. 2차: id가 들어 있는 표의 행/목록 항목에서 가장 긴 글을 제목으로 본다."""
     out, seen = [], set()
+    hits = list(re.finditer(r"<a\b[^>]*?(PBD\d+)[^>]*>(.*?)</a>", html, re.S))
     for i, m in enumerate(hits):
         rid = m.group(1)
-        if rid in seen: continue
+        title = clean(m.group(2))
+        if rid in seen or not title: continue
         seen.add(rid)
         chunk = html[m.end(): hits[i + 1].start() if i + 1 < len(hits) else m.end() + 600]
-        d = re.search(r"(\d{4})[.\-](\d{2})[.\-](\d{2})\s*~\s*(\d{4})[.\-](\d{2})[.\-](\d{2})", chunk)
-        title = clean(m.group(2))
-        if not title: continue
-        out.append((rid, title, "-".join(d.group(1, 2, 3)) if d else "", "-".join(d.group(4, 5, 6)) if d else ""))
+        out.append((rid, title) + _iris_dates(chunk))
+    if out: return out
+    for blk in re.findall(r"<(?:tr|li)\b[^>]*>.*?</(?:tr|li)>", html, re.S):
+        m = re.search(r"PBD\d+", blk)
+        if not m or m.group(0) in seen: continue
+        parts = [p.strip() for p in re.sub(r"<[^>]+>", "\n", blk).split("\n") if p.strip()]
+        texts = [p for p in parts if not re.fullmatch(r"[\d\s.~\-:/]+", p) and len(p) >= 6]
+        if not texts: continue
+        seen.add(m.group(0))
+        out.append((m.group(0), clean(max(texts, key=len))) + _iris_dates(" ".join(parts)))
     return out
 
+def iris_diagnose(html, session=None):
+    """사업공고 목록을 못 읽었을 때, 실제 데이터 주소를 찾을 단서를 로그에 남긴다(공개 페이지의 구조 정보만)."""
+    def ends(t): return sorted(set(re.findall(r"""["']([^"'\s<>]*(?:\.do|/api/)[^"'\s<>]*)["']""", t)))
+    body = clean(re.sub(r"(?is)<(script|style).*?</\1>", " ", html))
+    print(f"[IRIS 진단] HTML {len(html)}자 · 본문 앞부분: {body[:300]}")
+    for m in list(re.finditer(r"PBD\d+", html))[:2]:
+        print("[IRIS 진단] PBD 주변: " + clean(html[max(0, m.start() - 150): m.end() + 150]))
+    print("[IRIS 진단] 화면 안 주소: " + ", ".join(ends(html)[:15]))
+    srcs = [u for u in re.findall(r"""<script[^>]+src=["']([^"']+)""", html) if not re.search(r"jquery|bootstrap|swiper|slick|polyfill", u, re.I)]
+    print("[IRIS 진단] 스크립트: " + ", ".join(srcs[:12]))
+    for u in srcs[:8]:
+        try:
+            url = u if u.startswith("http") else "https://www.iitp.kr" + (u if u.startswith("/") else "/" + u)
+            if "iitp.kr" not in url: continue
+            t = (session or requests).get(url, headers=UA, timeout=TO).text[:400000]
+            e = [x for x in ends(t) if re.search(r"iris|api|ajax|list|notice|pbanc|bsns", x, re.I)][:12]
+            if e: print(f"[IRIS 진단] {u} 안 주소: " + ", ".join(e))
+        except Exception as ex:
+            print(f"[IRIS 진단] {u} 읽기 실패: {redact(str(ex))[:80]}")
+    return [x for x in ends(html) if re.search(r"iris|api", x, re.I)][:3]
+
 def src_iitp_iris():
-    r = get(IRIS_LIST + "?sort=latest&cpage=1&rows=30")
+    s, _ = iitp_session()  # 용역 게시판과 같은 세션(쿠키)으로 접속
+    r = s.get(IRIS_LIST + "?sort=latest&cpage=1&rows=30", headers=UA, timeout=TO)
+    r.raise_for_status()
     rows = parse_iris(r.text)
     if not rows:
-        hints = sorted(set(re.findall(r"/board-svc/api/[\w/.\-]+|/web/[\w/.\-]+iris[\w/.\-]*\.do", r.text)))[:6]
+        hints = iris_diagnose(r.text, s)
         raise RuntimeError("IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: " + (", ".join(hints) or "없음"))
     out = []
     for rid, title, start, end in rows:
@@ -797,6 +832,8 @@ def main(kr_only=False):
 
     waiting = [p["source"] for p in per if p["status"] == KEY_WAIT]
     failed = [p["source"] for p in per if p["status"] == "error"]
+    for name, x in results.items():  # 실패한 수집원의 실제 오류 문장(키는 가림)을 로그에 남긴다
+        if x[0] != "ok": print(f"[오류] {name}: {redact(str(x[1]))[:200]}")
     print(f"[{out['updated']} KST] 본공고 {len(bids)}건 · 사전규격 {len(specs)}건 · 신규 {out['new']}건 · 3일 내 마감 {out['closing_soon']}건")
     for p in per:
         print(f"  - {p['source']}: {p['status']} ({p['count']}) {p['note']}")

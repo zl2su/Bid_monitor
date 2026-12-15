@@ -1,102 +1,102 @@
 {
-  "updated": "2026-12-15 17:58",
+  "updated": "2026-12-16 04:03",
   "updated_tz": "KST",
   "first_run": false,
   "total": 28,
   "prespec": 4,
-  "new": 1,
+  "new": 0,
   "closing_soon": 10,
   "sources": [
     {
       "source": "방위사업청",
-      "status": "ok",
+      "status": "error",
       "count": 2,
       "prespec": 0,
-      "note": "국방전자조달 API 정상"
+      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "국방부",
-      "status": "ok",
+      "status": "error",
       "count": 6,
       "prespec": 0,
-      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "국방전자조달",
-      "status": "ok",
+      "status": "error",
       "count": 5,
       "prespec": 0,
-      "note": "국방전자조달 API 정상"
+      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "조달청 서울",
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 국내 수집 대기 · 사전규격 2건"
     },
     {
       "source": "나라장터",
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 17:49 · 나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "기관 사이트 직접 접속 불가 · 사전규격은 국내 수집 대기, 마지막 확인 12-15 17:58 · 나라장터 국내 수집 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
-      "status": "ok",
+      "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "군수사",
-      "status": "ok",
+      "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 API 정상"
+      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "국기연",
-      "status": "ok",
+      "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "기품원",
-      "status": "ok",
+      "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "IITP",
       "status": "국내 대기",
       "count": 9,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-15 17:49"
+      "note": "국내 수집 대기, 마지막 확인 12-15 17:58"
     },
     {
       "source": "NIA",
       "status": "ok",
       "count": 5,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 국내 수집 대기"
     },
     {
       "source": "NIPA",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 국내 수집 대기"
     },
     {
       "source": "KEIT",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 국내 수집 대기"
     }
   ],
   "notices": [
@@ -128,7 +128,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-15",
+      "last_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -454,7 +454,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-15",
+      "last_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -504,7 +504,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": true
     },
     {
@@ -728,7 +728,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-15",
+      "last_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -766,7 +766,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-15",
+      "last_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -961,7 +961,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-15",
+      "last_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",

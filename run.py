@@ -28,6 +28,7 @@ os.makedirs(DATA, exist_ok=True)
 os.makedirs(SITE_DIR, exist_ok=True)
 KST = timezone(timedelta(hours=9))
 NOW = datetime.now(KST)
+NOW_STR = NOW.strftime("%Y-%m-%d %H:%M")
 with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
     CFG = json.load(f)
 UA = {
@@ -336,17 +337,35 @@ def src_iitp():
         out.append(("IITP", "기관 사이트", it["title"], url, "정보통신기획평가원", it.get("reg_dt", ""), f"iitp-{it['article_seq']}"))
     return out
 
+IRIS_LIST = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
+IRIS_VIEW = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/view.do?id="
+
+def parse_iris(html):
+    """IITP 주요사업 > (현)사업공고 목록 HTML에서 (id, 제목, 접수 시작일, 접수 마감일)을 뽑는다."""
+    hits = list(re.finditer(r"<a\b[^>]*?(PBD\d+)[^>]*>(.*?)</a>", html, re.S))  # href 든 onclick 이든 태그 안에 공고 id 가 있으면 된다
+    out, seen = [], set()
+    for i, m in enumerate(hits):
+        rid = m.group(1)
+        if rid in seen: continue
+        seen.add(rid)
+        chunk = html[m.end(): hits[i + 1].start() if i + 1 < len(hits) else m.end() + 600]
+        d = re.search(r"(\d{4})[.\-](\d{2})[.\-](\d{2})\s*~\s*(\d{4})[.\-](\d{2})[.\-](\d{2})", chunk)
+        title = clean(m.group(2))
+        if not title: continue
+        out.append((rid, title, "-".join(d.group(1, 2, 3)) if d else "", "-".join(d.group(4, 5, 6)) if d else ""))
+    return out
+
 def src_iitp_iris():
-    url = "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/list.do"
-
-    r = get(url)
-    html = r.text
-
+    r = get(IRIS_LIST + "?sort=latest&cpage=1&rows=30")
+    rows = parse_iris(r.text)
+    if not rows:
+        hints = sorted(set(re.findall(r"/board-svc/api/[\w/.\-]+|/web/[\w/.\-]+iris[\w/.\-]*\.do", r.text)))[:6]
+        raise RuntimeError("IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: " + (", ".join(hints) or "없음"))
     out = []
-
-    # TODO: 실제 게시판 목록 응답 구조 확인 후 파싱
-    # 제목, 게시일, 게시글 번호, 상세 URL 추출
-
+    for rid, title, start, end in rows:
+        # 마지막 항목은 상세 확인 없이 쓰는 값: 접수 마감일을 마감으로 본다
+        out.append(("IITP", "기관 사이트", title, IRIS_VIEW + rid, "정보통신기획평가원", start, "iitp-iris-" + rid,
+                    {"deadline": end, "amount": "", "notice_no": rid, "contract": "", "limits": [], "demand": ""}))
     return out
 
 def iitp_detail_text(seq):
@@ -445,10 +464,66 @@ def src_prespec():
             out.append(row)
     return out
 
+D2B_HOME = "https://www.d2b.go.kr/"
+D2B_LIST = "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114"  # 입찰공고 목록(상세 주소를 못 만들 때의 대체 링크)
+# 공고구분 → 상세 화면 코드. 실제 상세 화면 주소에서 확인한 값: 정상 A, 긴급 B, 정정 H, 취소 J, 재공고 D.
+D2B_SE_CODE = (("취소", "J"), ("긴급", "B"), ("정정", "H"), ("재공고", "D"), ("정상", "A"))
+D2B_CONT_CODE = (("일반", "A"), ("제한", "C"))  # 계약방법: 일반경쟁 A, 제한경쟁 C
+
+def d2b_field(it, *names):
+    for n in names:
+        v = it.get(n)
+        if v is not None and str(v).strip(): return str(v).strip()
+    return ""
+
+def d2b_decision_no(it, code, no):
+    """판단번호(물품·용역) 또는 공사번호(시설)를 찾는다. (판단번호, 연도)를 돌려준다.
+    응답에 전용 항목이 있으면 그것을 쓰고, 없으면 'G2B 공고번호'(예: 2025UMM001700246-01)나
+    '통합참조번호'(예: 2025UMM00246) 모양의 값에서 뽑는다."""
+    dcsn = d2b_field(it, "cntrwkNo", "dcsnNumb", "csrtNumb", "jdgmnNo", "jdgmnNumb")
+    if dcsn:
+        m = re.match(r"^(\d{4})-", dcsn)
+        return dcsn, (m.group(1) if m else d2b_field(it, "pblancYear") or d2b_field(it, "pblancDate")[:4])
+    digits = no[len(code):]
+    for v in it.values():
+        if not isinstance(v, str) or re.search(r"\s", v): continue
+        m = re.match(r"^(\d{4})" + re.escape(code) + re.escape(digits) + r"(.+)-\d{2}$", v)  # G2B 공고번호-차수
+        if m: return m.group(2), m.group(1)
+    for v in it.values():
+        if not isinstance(v, str) or re.search(r"\s", v): continue
+        m = re.match(r"^(\d{4})" + re.escape(code) + r"(.+)$", v)  # 통합참조번호
+        if m and not m.group(2).startswith(digits): return m.group(2), m.group(1)
+    return "", ""
+
+def d2b_detail_url(it):
+    """국방전자조달 공고 상세 화면 주소. 필요한 값이 하나라도 없으면 빈 문자열을 돌려준다(짐작해서 만들지 않는다).
+    판단번호가 숫자만이면 물품·용역 화면(/pdb/), 'YYYY-NNNNN' 꼴(공사번호)이면 시설 화면(/peb/)으로 간다."""
+    no = d2b_field(it, "pblancNo")
+    odr = d2b_field(it, "pblancOdr")
+    code = d2b_field(it, "orntCode", "dprtCode") or (no[:3] if re.match(r"^[A-Z]{3}\d", no) else "")
+    se = d2b_field(it, "pblancSeCode") or next((c for k, c in D2B_SE_CODE if k in d2b_field(it, "pblancSe")), "")
+    if not (no and odr and code and se): return ""
+    dcsn, year = d2b_decision_no(it, code, no)
+    year = d2b_field(it, "pblancYear") or year
+    if not (dcsn and year): return ""
+    date = re.sub(r"\D", "", d2b_field(it, "pblancDate"))[:8]
+    cont = next((c for k, c in D2B_CONT_CODE if k in d2b_field(it, "cntrctMth")), "")
+    from urllib.parse import urlencode
+    p = [("dprt_code", code), ("anmt_divs", se), ("anmt_numb", no), ("rqst_degr", odr), ("dcsn_numb", dcsn)]
+    if re.match(r"^\d{4}-", dcsn):  # 시설(공사·용역)
+        p += [("rqst_year", year)] + ([("anmt_date", date)] if date else []) + [("csrt_numb", dcsn), ("lv2Divs", "1")]
+        p += ([("cont_mthd", cont)] if cont else []) + [("pageDivs", "E1")]
+        return "https://www.d2b.go.kr/peb/bid/announceView.do?" + urlencode(p)
+    p += [("csrt_numb", dcsn), ("rqst_year", year), ("bsic_stat", "1")] + ([("anmt_date", date)] if date else [])
+    p += [("lv2Divs", "1"), ("lv1Divs", "PDB")] + ([("cont_mthd", cont)] if cont else []) + [("pageDivs", "S1")]
+    return "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?" + urlencode(p)
+
 def src_d2b():
     base = "https://apis.data.go.kr/1690000/BidPblancInfoService/getDmstcCmpetBidPblancList"
     items = api_items(base, {"anmtDateBegin": (NOW - timedelta(days=CFG["lookback_days"])).strftime("%Y%m%d"), "anmtDateEnd": NOW.strftime("%Y%m%d")})
     out = []
+    if items: print("[D2B] 응답 필드: " + ", ".join(sorted(items[0].keys())))
+    linked = 0
     for it in items:
         title = it.get("bidNm", ""); ornt = it.get("ornt", "")
         tag = tag_agency(ornt) or "국방전자조달"
@@ -459,9 +534,8 @@ def src_d2b():
         publisher = blank(it.get("pblictInstt")) or blank(ornt)
         se = it.get("pblancSe") or ""
 
-        # 개별 공고 상세 URL을 확보한 경우에만 연결
-        detail_url = ""  # 상세 URL 생성 로직 추가 필요
-        # 변경 방향
+        # 사업명 링크: 상세 화면 주소를 만들 수 있으면 그것을, 못 만들면 입찰공고 목록 화면으로 연결한다.
+        detail_url = d2b_detail_url(it) or next((v for v in it.values() if isinstance(v, str) and v.startswith("http")), D2B_LIST)
         row = rec(tag, "국방전자조달 API", title, detail_url, publisher, fmt_amount(it.get("bsicExpt") or 0),
                   dl, parse_dt(it.get("pblancDate", "")), kind, f"d2b-{it.get('pblancNo')}-{it.get('pblancOdr')}",
                   blank(it.get("pblancNo")), blank(it.get("cntrctMth")), d2b_limits(it), blank(ornt))
@@ -469,10 +543,12 @@ def src_d2b():
                    cancel="취소" in se, amend=("정정" in se or "변경" in se),
                    rebid="재공고" in se, spec_ref=blank(it.get("bfSpecRgstNo")), ref_no=blank(it.get("refNo")), bid_refs=[])
         out.append(row)
+        linked += bool(d2b_detail_url(it))
+    if items: print(f"[D2B] 상세 주소 생성 {linked}/{len(items)}건 (나머지는 목록 화면 링크)")
     return out
 
 # ---------- 실행 ----------
-SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP_입찰공고": src_iitp,  "IITP_사업공고": src_iitp_iris}
+SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp, "IITP_사업공고": src_iitp_iris}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
 PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/", "ADD": "https://www.add.re.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}
@@ -526,7 +602,7 @@ def sort_key(r):
 def main(kr_only=False):
     prev = load_prev_site()
     if kr_only:
-        jobs = {"site:" + KR_SITE: src_iitp, KR_API: src_prespec}
+        jobs = {"site:" + KR_SITE: src_iitp, "site:IITP_사업공고": src_iitp_iris, KR_API: src_prespec}
     else:
         jobs = {"site:" + k: v for k, v in SITE.items()}
         jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs[KR_API] = src_prespec
@@ -550,15 +626,21 @@ def main(kr_only=False):
         packed = results.get("site:" + name)
         if not packed or packed[0] != "ok": continue
         st, val = packed[0], packed[1]
-        cand = [v for v in val if ict_match(v[2]) and not excluded(v[2]) and recent(v[5])]
+        def wanted(v):
+            if excluded(v[2]): return False
+            if len(v) > 7:  # IITP 사업공고: IITP가 내는 공고라 ICT 키워드는 따지지 않고, 마감 전인 것만 담는다
+                return life.still_open(v[7].get("deadline"), NOW_STR)
+            return ict_match(v[2]) and recent(v[5])
+        cand = [v for v in val if wanted(v)]
         def build(v):
-            src, via, title, url, agency, posted, rid = v
+            src, via, title, url, agency, posted, rid = v[:7]
             key = rid
-            info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
-            row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title), rid,
+            if len(v) > 7: info = v[7]
+            else: info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
+            row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title, "사업공고" if len(v) > 7 else ""), rid,
                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
             base, odr = life.split_no(row.get("notice_no") or "")
-            row.update(track="site:" + src, base_no=base or rid, ord=odr, spec_ref="", ref_no="", bid_refs=[],
+            row.update(track="site:" + name, base_no=base or rid, ord=odr, spec_ref="", ref_no="", bid_refs=[],
                        cancel="취소공고" in (row.get("구분") or "") or "취소공고" in (row.get("title") or ""),
                        amend="정정" in (row.get("구분") or ""), rebid="재공고" in (row.get("구분") or ""))
             return row
@@ -611,15 +693,20 @@ def main(kr_only=False):
     # 조회 자체가 실패하면(해외 차단이든 키 오류든) 지난 공고를 삭제 판정에 넣지 않는다.
     if results.get("site:" + KR_SITE, ("error",))[0] != "ok":
         blocked.add("site:" + KR_SITE)
+    if results.get("site:IITP_사업공고", ("error",))[0] != "ok":
+        blocked.add("site:IITP_사업공고")
     if results.get(KR_API, ("error",))[0] != "ok":
         blocked.add(KR_API)
     ok_tracks -= blocked
     today = NOW.strftime("%Y-%m-%d")
     hist = load("history.json", {"items": {}})
     life.hold_tracks(hist, prev.get("notices") or [], blocked)
-    hist = life.apply_history(hist, recs, ok_tracks, today)
+    hist = life.apply_history(hist, recs, ok_tracks, today, now=NOW_STR)
+    life.prune_expired(hist, NOW_STR)
+    for k in [k for k, it in hist.get("items", {}).items() if excluded((it.get("latest") or {}).get("title") or "")]:
+        del hist["items"][k]  # 제외 단어(예: 선정 결과)가 새로 생기면 이미 쌓인 공고도 함께 뺀다
     save("history.json", hist)
-    keep = life.display_notices(hist)
+    keep = life.display_notices(hist, NOW_STR)
 
     seen = load("seen.json", {"ids": []}); seen_ids = set(seen.get("ids", []))
     first_run = not seen_ids
@@ -668,6 +755,9 @@ def main(kr_only=False):
             if x[0] == "ok":
                 site_ok = True; notes.append(f"기관 사이트 게시판 확인 (최근 {len(x[1])}건 중 ICT {x[2]}건)")
             else: notes.append("기관 사이트 실패: " + x[1])
+        if s == KR_SITE and results.get("site:IITP_사업공고"):
+            x = results["site:IITP_사업공고"]
+            notes.append(f"사업공고 확인 {len(x[1])}건" if x[0] == "ok" else "사업공고 실패: " + str(x[1]))
         if s in PROBE and results.get("probe:" + s, ("error", ""))[0] != "ok":
             notes.append("기관 사이트 직접 접속 불가")
         if s in EXTRA: notes.append(EXTRA[s])

@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-15 10:55",
+  "updated": "2026-12-15 14:33",
   "updated_tz": "KST",
   "first_run": false,
-  "total": 22,
+  "total": 20,
   "prespec": 4,
   "new": 0,
-  "closing_soon": 11,
+  "closing_soon": 9,
   "sources": [
     {
       "source": "방위사업청",
@@ -24,7 +24,7 @@
     {
       "source": "국방전자조달",
       "status": "ok",
-      "count": 7,
+      "count": 5,
       "prespec": 0,
       "note": "국방전자조달 API 정상"
     },
@@ -40,7 +40,7 @@
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 10:55 · 나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
@@ -72,10 +72,10 @@
     },
     {
       "source": "IITP",
-      "status": "ok",
+      "status": "국내 대기",
       "count": 5,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 30건 중 ICT 6건) · 사업공고 실패: IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: 없음 · 마감·금액은 나라장터 원문 확인 필요"
+      "note": "국내 수집 대기, 마지막 확인 12-15 10:55"
     },
     {
       "source": "NIA",
@@ -96,82 +96,10 @@
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 키 승인 대기"
     }
   ],
   "notices": [
-    {
-      "id": "d2b-MFL0026-2",
-      "source": "국방전자조달",
-      "via": "국방전자조달 API",
-      "구분": "재공고 용역",
-      "title": "27년 분석실험실 운용시스템 유지관리",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MFL&anmt_divs=D&anmt_numb=MFL0026&rqst_degr=2&dcsn_numb=42334&csrt_numb=42334&rqst_year=2026&bsic_stat=1&anmt_date=20261202&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
-      "agency": "합동참모본부",
-      "amount": "0.9억원",
-      "deadline": "2026-12-15 11:00",
-      "posted": "2026-12-02",
-      "notice_no": "MFL0026",
-      "contract": "협상에의한계약(전자)",
-      "limits": [],
-      "demand": "합동참모본부",
-      "prespec": false,
-      "base_no": "MFL0026",
-      "ord": "2",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": true,
-      "track": "api:국방전자조달",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-15",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
-    {
-      "id": "d2b-LGQ0063-1",
-      "source": "국방전자조달",
-      "via": "국방전자조달 API",
-      "구분": "본공고 용역",
-      "title": "AI 드론 임차 실증사업",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=LGQ&anmt_divs=B&anmt_numb=LGQ0063&rqst_degr=1&dcsn_numb=52475&csrt_numb=52475&rqst_year=2026&bsic_stat=1&anmt_date=20261202&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
-      "agency": "제36보병사단",
-      "amount": "미기재",
-      "deadline": "2026-12-15 11:00",
-      "posted": "2026-12-02",
-      "notice_no": "LGQ0063",
-      "contract": "협상에의한계약(서류)",
-      "limits": [],
-      "demand": "제36보병사단",
-      "prespec": false,
-      "base_no": "LGQ0063",
-      "ord": "1",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "api:국방전자조달",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-15",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
     {
       "id": "nia-30269",
       "source": "NIA",

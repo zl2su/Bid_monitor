@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-15 15:05",
+  "updated": "2026-12-15 15:18",
   "updated_tz": "KST",
   "first_run": false,
   "total": 23,
   "prespec": 4,
-  "new": 3,
+  "new": 0,
   "closing_soon": 9,
   "sources": [
     {
@@ -40,7 +40,7 @@
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 14:33 · 나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
@@ -72,10 +72,10 @@
     },
     {
       "source": "IITP",
-      "status": "국내 대기",
+      "status": "ok",
       "count": 5,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-15 14:33"
+      "note": "기관 사이트 게시판 확인 (최근 30건 중 ICT 6건) · 사업공고 실패: IITP 사업공고 목록을 HTML에서 찾지 못함(스크립트로 그려지는 화면일 수 있음). 단서: 없음 · 마감·금액은 나라장터 원문 확인 필요"
     },
     {
       "source": "NIA",
@@ -766,7 +766,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {
@@ -838,7 +838,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {
@@ -923,7 +923,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {

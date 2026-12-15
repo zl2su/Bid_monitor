@@ -35,9 +35,15 @@ def limits_text(value):
 def date_only(value):
     return (value or "")[:10]
 
-def still_open(deadline, today):
-    day = date_only(deadline)
-    return not day or day >= today
+def still_open(deadline, now):
+    """마감 전이면 True. now 가 'YYYY-MM-DD HH:MM' 이고 마감에 시각이 있으면 시각까지 비교한다.
+    날짜만 있는 마감은 그날 끝까지, now 가 날짜뿐이면 날짜만 비교한다."""
+    d = (deadline or "").strip()
+    if not d:
+        return True
+    if len(d) > 10 and len(now or "") > 10:
+        return d[:16] >= now[:16]
+    return d[:10] >= (now or "")[:10]
 
 def item_key(rec):
     base = rec.get("base_no") or split_no(rec.get("notice_no") or "")[0]
@@ -104,9 +110,10 @@ def _field_changes(old, new, today):
         changes.append({"field": "차수", "from": str(old.get("ord") or "-"), "to": str(new.get("ord") or "-"), "detected": today})
     return changes
 
-def apply_history(history, records, ok_tracks, today):
+def apply_history(history, records, ok_tracks, today, now=None):
     """이번 수집을 이력에 반영한다. ok_tracks 에 없는 출처는 삭제 판정을 하지 않는다."""
     items = history.setdefault("items", {})
+    stamp = now or today
     seen = {track: set() for track in ok_tracks}
     for rec in records:
         track = rec.get("track") or ""
@@ -116,7 +123,7 @@ def apply_history(history, records, ok_tracks, today):
         latest = _copy_latest(rec)
         prev = items.get(key)
         if prev is None:
-            if not rec.get("cancel") and not still_open(rec.get("deadline"), today):
+            if not rec.get("cancel") and not still_open(rec.get("deadline"), stamp):
                 continue
             items[key] = {
                 "key": key, "track": track, "status": "cancelled" if rec.get("cancel") else "active",
@@ -147,7 +154,7 @@ def apply_history(history, records, ok_tracks, today):
         if item.get("status") == "cancelled":
             continue
         latest = item.get("latest") or {}
-        if not still_open(latest.get("deadline"), today):
+        if not still_open(latest.get("deadline"), stamp):
             continue
         item["miss"] = int(item.get("miss") or 0) + 1
         if item["miss"] >= 2:
@@ -229,11 +236,20 @@ def _url_of(items, key):
     latest = items[key].get("latest") or {}
     return latest.get("url") or "", latest.get("title") or ""
 
-def display_notices(history):
+def prune_expired(history, now):
+    """마감이 지난 공고를 이력에서 지운다(마감 시각까지 비교). 마감이 없는 공고는 남긴다."""
+    items = history.get("items") or {}
+    for key in [k for k, it in items.items() if not still_open((it.get("latest") or {}).get("deadline"), now)]:
+        del items[key]
+    return history
+
+def display_notices(history, now=None):
     items = history.get("items") or {}
     out = []
     for item in items.values():
         latest = dict(item.get("latest") or {})
+        if now and not still_open(latest.get("deadline"), now):
+            continue
         status = item.get("status") or "active"
         latest["life"] = status
         latest["changes"] = list(item.get("changes") or [])

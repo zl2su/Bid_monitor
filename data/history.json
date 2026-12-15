@@ -1180,6 +1180,45 @@
       "spec_key": "",
       "bid_key": "",
       "rebid_key": ""
+    },
+    "NIA|R26BK01904755": {
+      "key": "NIA|R26BK01904755",
+      "track": "site:NIA",
+      "status": "active",
+      "miss": 0,
+      "last_seen": "2026-12-15",
+      "removed_on": "",
+      "changes": [],
+      "ord": 0,
+      "latest": {
+        "id": "nia-30282",
+        "source": "NIA",
+        "via": "기관 사이트",
+        "구분": "재공고 용역",
+        "title": "2027년 안심존 서비스 운영 및 유지관리(재공고)",
+        "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30282&parentSeq=30282",
+        "agency": "한국지능정보사회진흥원",
+        "amount": "9.0억원",
+        "deadline": "2026-12-29 10:00",
+        "posted": "2026-12-15",
+        "notice_no": "R26BK01904755-000",
+        "contract": "제한경쟁입찰",
+        "limits": [
+          "중소기업"
+        ],
+        "demand": "한국지능정보사회진흥원 인공지능데이터본부 데이터활용기술팀 박경실",
+        "prespec": false,
+        "base_no": "R26BK01904755",
+        "ord": "000",
+        "spec_ref": "",
+        "ref_no": "",
+        "bid_refs": [],
+        "rebid": true,
+        "track": "site:NIA"
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     }
   }
 }

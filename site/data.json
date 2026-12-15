@@ -1,32 +1,32 @@
 {
-  "updated": "2026-12-15 15:50",
+  "updated": "2026-12-15 16:26",
   "updated_tz": "KST",
   "first_run": false,
-  "total": 27,
+  "total": 28,
   "prespec": 4,
-  "new": 0,
+  "new": 1,
   "closing_soon": 10,
   "sources": [
     {
       "source": "방위사업청",
-      "status": "error",
+      "status": "ok",
       "count": 2,
       "prespec": 0,
-      "note": "국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "국방부",
-      "status": "error",
+      "status": "ok",
       "count": 7,
       "prespec": 0,
-      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "국방전자조달",
-      "status": "error",
+      "status": "ok",
       "count": 5,
       "prespec": 0,
-      "note": "국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "조달청 서울",
@@ -40,47 +40,47 @@
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 15:45 · 나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 15:50 · 나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
+      "note": "기관 사이트 직접 접속 불가 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "군수사",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 API 정상"
     },
     {
       "source": "국기연",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "기품원",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
+      "note": "나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "IITP",
       "status": "국내 대기",
       "count": 9,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-15 15:45"
+      "note": "국내 수집 대기, 마지막 확인 12-15 15:50"
     },
     {
       "source": "NIA",
       "status": "ok",
-      "count": 4,
+      "count": 5,
       "prespec": 0,
       "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기"
     },
@@ -924,6 +924,44 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
+      "closing_soon": false
+    },
+    {
+      "id": "nia-30282",
+      "source": "NIA",
+      "via": "기관 사이트",
+      "구분": "재공고 용역",
+      "title": "2027년 안심존 서비스 운영 및 유지관리(재공고)",
+      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30282&parentSeq=30282",
+      "agency": "한국지능정보사회진흥원",
+      "amount": "9.0억원",
+      "deadline": "2026-12-29 10:00",
+      "posted": "2026-12-15",
+      "notice_no": "R26BK01904755-000",
+      "contract": "제한경쟁입찰",
+      "limits": [
+        "중소기업"
+      ],
+      "demand": "한국지능정보사회진흥원 인공지능데이터본부 데이터활용기술팀 박경실",
+      "prespec": false,
+      "base_no": "R26BK01904755",
+      "ord": "000",
+      "spec_ref": "",
+      "ref_no": "",
+      "bid_refs": [],
+      "rebid": true,
+      "track": "site:NIA",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-15",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
       "closing_soon": false
     },
     {

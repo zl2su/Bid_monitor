@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-15 10:41",
+  "updated": "2026-12-15 10:50",
   "updated_tz": "KST",
   "first_run": false,
   "total": 22,
   "prespec": 4,
-  "new": 2,
+  "new": 0,
   "closing_soon": 11,
   "sources": [
     {
@@ -12,21 +12,21 @@
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 API 정상"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "국방부",
       "status": "ok",
       "count": 6,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "국방전자조달",
       "status": "ok",
       "count": 7,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 API 정상"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "조달청 서울",
@@ -40,14 +40,14 @@
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-14 18:02 · 나라장터 키 승인 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-15 10:41 · 나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "군수사",
@@ -75,7 +75,7 @@
       "status": "국내 대기",
       "count": 5,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-14 18:02"
+      "note": "국내 수집 대기, 마지막 확인 12-15 10:41"
     },
     {
       "source": "NIA",
@@ -106,7 +106,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 용역",
       "title": "27년 분석실험실 운용시스템 유지관리",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MFL&anmt_divs=D&anmt_numb=MFL0026&rqst_degr=2&dcsn_numb=42334&csrt_numb=42334&rqst_year=2026&bsic_stat=1&anmt_date=20261202&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
       "agency": "합동참모본부",
       "amount": "0.9억원",
       "deadline": "2026-12-15 11:00",
@@ -142,7 +142,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 용역",
       "title": "AI 드론 임차 실증사업",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=LGQ&anmt_divs=B&anmt_numb=LGQ0063&rqst_degr=1&dcsn_numb=52475&csrt_numb=52475&rqst_year=2026&bsic_stat=1&anmt_date=20261202&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
       "agency": "제36보병사단",
       "amount": "미기재",
       "deadline": "2026-12-15 11:00",
@@ -216,7 +216,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 물품",
       "title": "'26년 재해복구시스템 구축사업 통합금융리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MCJ&anmt_divs=A&anmt_numb=MCJ0017&rqst_degr=1&dcsn_numb=53823&csrt_numb=53823&rqst_year=2026&bsic_stat=1&anmt_date=20261208&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국방통합데이터센터",
       "amount": "204.0억원",
       "deadline": "2026-12-16 10:30",
@@ -252,7 +252,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 물품",
       "title": "(26F225-I)26-2차정보화사업통합금융리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=D&anmt_numb=UMM0899&rqst_degr=2&dcsn_numb=50371&csrt_numb=50371&rqst_year=2026&bsic_stat=1&anmt_date=20261208&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군재정관리단",
       "amount": "342.4억원",
       "deadline": "2026-12-16 10:30",
@@ -324,7 +324,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 용역",
       "title": "26년 대드론 장비 임차 및 실증 용역",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=LNM&anmt_divs=D&anmt_numb=LNM0012&rqst_degr=2&dcsn_numb=53204&csrt_numb=53204&rqst_year=2026&bsic_stat=1&anmt_date=20261211&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
       "agency": "제72보병사단",
       "amount": "1.7억원",
       "deadline": "2026-12-17 10:00",
@@ -360,7 +360,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 물품",
       "title": "PC, 모니터, 브리핑시스템 비디오월 통합리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=DSS&anmt_divs=A&anmt_numb=DSS0029&rqst_degr=1&dcsn_numb=55100&csrt_numb=55100&rqst_year=2026&bsic_stat=1&anmt_date=20261211&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군제1386부대",
       "amount": "20.5억원",
       "deadline": "2026-12-17 10:00",
@@ -396,7 +396,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 용역",
       "title": "27-M-CBT 교실 및 KAAV 시뮬레이터 장비 유지보수",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=A&anmt_numb=UMM0948&rqst_degr=1&dcsn_numb=52454&csrt_numb=52454&rqst_year=2026&bsic_stat=1&anmt_date=20261209&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
       "agency": "국군재정관리단",
       "amount": "1.3억원",
       "deadline": "2026-12-17 10:30",
@@ -506,7 +506,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 물품",
       "title": "(26G230-B)한미데이터저장유통체계장비교체금융리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=B&anmt_numb=UMM0966&rqst_degr=1&dcsn_numb=55323&csrt_numb=55323&rqst_year=2026&bsic_stat=1&anmt_date=20261211&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군재정관리단",
       "amount": "미기재",
       "deadline": "2026-12-18 10:30",
@@ -542,7 +542,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 물품",
       "title": "26-N-지휘통신전대 냉난방기 구매설치",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=B&anmt_numb=UMM0973&rqst_degr=1&dcsn_numb=55344&csrt_numb=55344&rqst_year=2026&bsic_stat=1&anmt_date=20261211&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군재정관리단",
       "amount": "3.0억원",
       "deadline": "2026-12-18 10:30",
@@ -650,7 +650,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 물품",
       "title": "'26년 원격교육장비(디지털교실) 교체 금융리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UAZ&anmt_divs=D&anmt_numb=UAZ0035&rqst_degr=2&dcsn_numb=53826&csrt_numb=53826&rqst_year=2026&bsic_stat=1&anmt_date=20261214&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "합동군사대학교",
       "amount": "3.1억원",
       "deadline": "2026-12-21 10:30",
@@ -667,7 +667,7 @@
       "bid_refs": [],
       "rebid": true,
       "track": "api:국방전자조달",
-      "life": "corrected",
+      "life": "active",
       "changes": [
         {
           "field": "마감",
@@ -690,7 +690,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {
@@ -699,7 +699,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 물품",
       "title": "B1교환기 구축사업(금융리스)",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MDF&anmt_divs=D&anmt_numb=MDF0034&rqst_degr=2&dcsn_numb=52127&csrt_numb=52127&rqst_year=2026&bsic_stat=1&anmt_date=20261214&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군지휘통신사령부",
       "amount": "85.4억원",
       "deadline": "2026-12-21 10:30",
@@ -811,7 +811,7 @@
       "via": "국방전자조달 API",
       "구분": "재공고 물품",
       "title": "26-N-AI 브리핑 지원체계 구축 금융리스",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=D&anmt_numb=UMM0930&rqst_degr=2&dcsn_numb=52561&csrt_numb=52561&rqst_year=2026&bsic_stat=1&anmt_date=20261215&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
       "agency": "국군재정관리단",
       "amount": "6.4억원",
       "deadline": "2026-12-22 10:30",
@@ -838,7 +838,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {
@@ -847,7 +847,7 @@
       "via": "국방전자조달 API",
       "구분": "본공고 용역",
       "title": "(26-용역-32) 군집 정찰공격드론 실증사업",
-      "url": "https://www.d2b.go.kr/pcb/bid/bidAnnounceList.do?key=114",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=LGM&anmt_divs=B&anmt_numb=LGM0035&rqst_degr=1&dcsn_numb=53285&csrt_numb=53285&rqst_year=2026&bsic_stat=1&anmt_date=20261204&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
       "agency": "제11기동사단",
       "amount": "미기재",
       "deadline": "2026-12-29 10:00",

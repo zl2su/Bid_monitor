@@ -441,6 +441,11 @@ tr.item:hover td { background: #f8fafc; }
 }
 
 .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  
   color: var(--link);
   font-weight: 700;
   line-height: 1.4;

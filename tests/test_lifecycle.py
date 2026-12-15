@@ -181,5 +181,25 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(history.display_notices(h)[0]["life"], "active")
 
 
+
+class TimeBasedExpiry(unittest.TestCase):
+    def test_deadline_time_is_compared(self):
+        self.assertFalse(history.still_open("2026-12-15 10:00", "2026-12-15 10:10"))
+        self.assertTrue(history.still_open("2026-12-15 10:30", "2026-12-15 10:10"))
+        self.assertTrue(history.still_open("2026-12-15", "2026-12-15 23:00"))  # 날짜만 있으면 그날 끝까지
+        self.assertFalse(history.still_open("2026-12-14 23:59", "2026-12-15 00:05"))
+        self.assertTrue(history.still_open("", "2026-12-15 10:10"))
+        self.assertTrue(history.still_open("2026-12-15 10:00", "2026-12-15"))  # 날짜만 넘기면 예전처럼 날짜 비교
+
+    def test_prune_and_display_use_time(self):
+        h = {"items": {
+            "a": {"latest": {"id": "a", "deadline": "2026-12-15 10:00"}, "status": "active"},
+            "b": {"latest": {"id": "b", "deadline": "2026-12-15 10:30"}, "status": "active"},
+            "c": {"latest": {"id": "c", "deadline": ""}, "status": "active"},
+        }}
+        self.assertEqual({n["id"] for n in history.display_notices(h, "2026-12-15 10:10")}, {"b", "c"})
+        history.prune_expired(h, "2026-12-15 10:10")
+        self.assertEqual(set(h["items"]), {"b", "c"})
+
 if __name__ == "__main__":
     unittest.main()

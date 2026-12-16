@@ -1,53 +1,53 @@
 {
-  "updated": "2026-12-16 04:03",
+  "updated": "2026-12-16 12:52",
   "updated_tz": "KST",
   "first_run": false,
-  "total": 28,
-  "prespec": 4,
+  "total": 25,
+  "prespec": 5,
   "new": 0,
-  "closing_soon": 10,
+  "closing_soon": 7,
   "sources": [
     {
       "source": "방위사업청",
       "status": "error",
       "count": 2,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 국내 수집 대기"
     },
     {
       "source": "국방부",
       "status": "error",
-      "count": 6,
+      "count": 5,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "국방전자조달",
       "status": "error",
-      "count": 5,
+      "count": 4,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 국내 수집 대기"
     },
     {
       "source": "조달청 서울",
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 국내 수집 대기 · 사전규격 2건"
+      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "나라장터",
       "status": "error",
       "count": 0,
       "prespec": 2,
-      "note": "기관 사이트 직접 접속 불가 · 사전규격은 국내 수집 대기, 마지막 확인 12-15 17:58 · 나라장터 국내 수집 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-16 04:03 · 나라장터 키 승인 대기 · 사전규격 2건"
     },
     {
       "source": "ADD",
       "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "군수사",
@@ -61,155 +61,45 @@
       "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "기품원",
       "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "나라장터 키 승인 대기 · 국방전자조달 국내 수집 대기"
     },
     {
       "source": "IITP",
       "status": "국내 대기",
       "count": 9,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-15 17:58"
+      "note": "국내 수집 대기, 마지막 확인 12-16 04:03"
     },
     {
       "source": "NIA",
       "status": "ok",
-      "count": 5,
-      "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 국내 수집 대기"
+      "count": 4,
+      "prespec": 1,
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기 · 사전규격 1건"
     },
     {
       "source": "NIPA",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 국내 수집 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 키 승인 대기"
     },
     {
       "source": "KEIT",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 국내 수집 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 키 승인 대기"
     }
   ],
   "notices": [
-    {
-      "id": "nia-30269",
-      "source": "NIA",
-      "via": "기관 사이트",
-      "구분": "재공고 용역",
-      "title": "2027년 정보자원관리시스템 운영 및 유지관리",
-      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30269&parentSeq=30269",
-      "agency": "한국지능정보사회진흥원",
-      "amount": "8.0억원",
-      "deadline": "2026-12-16 10:00",
-      "posted": "2026-12-09",
-      "notice_no": "R26BK01880627-000",
-      "contract": "제한경쟁입찰",
-      "limits": [
-        "중소기업"
-      ],
-      "demand": "한국지능정보사회진흥원",
-      "prespec": false,
-      "base_no": "R26BK01880627",
-      "ord": "000",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": true,
-      "track": "site:NIA",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-16",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
-    {
-      "id": "d2b-MCJ0017-1",
-      "source": "국방전자조달",
-      "via": "국방전자조달 API",
-      "구분": "본공고 물품",
-      "title": "'26년 재해복구시스템 구축사업 통합금융리스",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MCJ&anmt_divs=A&anmt_numb=MCJ0017&rqst_degr=1&dcsn_numb=53823&csrt_numb=53823&rqst_year=2026&bsic_stat=1&anmt_date=20261208&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
-      "agency": "국방통합데이터센터",
-      "amount": "204.0억원",
-      "deadline": "2026-12-16 10:30",
-      "posted": "2026-12-08",
-      "notice_no": "MCJ0017",
-      "contract": "일반경쟁",
-      "limits": [],
-      "demand": "국방통합데이터센터",
-      "prespec": false,
-      "base_no": "MCJ0017",
-      "ord": "1",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "api:국방전자조달",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-15",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
-    {
-      "id": "d2b-UMM0899-2",
-      "source": "국방부",
-      "via": "국방전자조달 API",
-      "구분": "재공고 물품",
-      "title": "(26F225-I)26-2차정보화사업통합금융리스",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=D&anmt_numb=UMM0899&rqst_degr=2&dcsn_numb=50371&csrt_numb=50371&rqst_year=2026&bsic_stat=1&anmt_date=20261208&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
-      "agency": "국군재정관리단",
-      "amount": "342.4억원",
-      "deadline": "2026-12-16 10:30",
-      "posted": "2026-12-08",
-      "notice_no": "UMM0899",
-      "contract": "일반경쟁",
-      "limits": [],
-      "demand": "국군재정관리단",
-      "prespec": false,
-      "base_no": "UMM0899",
-      "ord": "2",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": true,
-      "track": "api:국방전자조달",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-15",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
     {
       "id": "iitp-iris-PBN2026002",
       "source": "IITP",
@@ -1185,6 +1075,42 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
+      "closing_soon": false
+    },
+    {
+      "id": "nia-30283",
+      "source": "NIA",
+      "via": "기관 사이트",
+      "구분": "사전규격",
+      "title": "2027년 디지털윤리 홈페이지 운영 및 유지보수",
+      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30283&parentSeq=30283",
+      "agency": "한국지능정보사회진흥원",
+      "amount": "미기재",
+      "deadline": "",
+      "posted": "2026-12-16",
+      "notice_no": "",
+      "contract": "",
+      "limits": [],
+      "demand": "",
+      "prespec": true,
+      "base_no": "nia-30283",
+      "ord": "",
+      "spec_ref": "",
+      "ref_no": "",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "site:NIA",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-16",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
       "closing_soon": false
     },
     {

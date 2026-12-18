@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-18 00:18",
+  "updated": "2026-12-18 13:43",
   "updated_tz": "KST",
   "first_run": false,
-  "total": 29,
+  "total": 26,
   "prespec": 3,
-  "new": 1,
+  "new": 0,
   "closing_soon": 3,
   "sources": [
     {
@@ -17,7 +17,7 @@
     {
       "source": "국방부",
       "status": "ok",
-      "count": 6,
+      "count": 5,
       "prespec": 0,
       "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
@@ -40,14 +40,14 @@
       "status": "error",
       "count": 0,
       "prespec": 1,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-17 14:16 · 나라장터 키 승인 대기 · 사전규격 1건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-18 00:18 · 나라장터 키 승인 대기 · 사전규격 1건"
     },
     {
       "source": "ADD",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "기관 사이트 직접 접속 불가 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
     },
     {
       "source": "군수사",
@@ -75,12 +75,12 @@
       "status": "국내 대기",
       "count": 8,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-17 14:16"
+      "note": "국내 수집 대기, 마지막 확인 12-18 00:18"
     },
     {
       "source": "NIA",
       "status": "ok",
-      "count": 4,
+      "count": 3,
       "prespec": 1,
       "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기 · 사전규격 1건"
     },
@@ -100,123 +100,6 @@
     }
   ],
   "notices": [
-    {
-      "id": "nia-30270",
-      "source": "NIA",
-      "via": "기관 사이트",
-      "구분": "본공고 용역",
-      "title": "2027년 온라인 디지털배움터 플랫폼 운영·유지보수",
-      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30270&parentSeq=30270",
-      "agency": "한국지능정보사회진흥원",
-      "amount": "2.3억원",
-      "deadline": "2026-12-18 10:00",
-      "posted": "2026-12-09",
-      "notice_no": "R26BK01881450-000",
-      "contract": "제한경쟁입찰",
-      "limits": [
-        "중소기업"
-      ],
-      "demand": "한국지능정보사회진흥원",
-      "prespec": false,
-      "base_no": "R26BK01881450",
-      "ord": "000",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "site:NIA",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-18",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
-    {
-      "id": "d2b-UMM0966-2",
-      "source": "국방부",
-      "via": "국방전자조달 API",
-      "구분": "본공고 물품",
-      "title": "(26G230-B)한미데이터저장유통체계장비교체금융리스",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=J&anmt_numb=UMM0966&rqst_degr=2&dcsn_numb=55323&csrt_numb=55323&rqst_year=2026&bsic_stat=1&anmt_date=20261215&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
-      "agency": "국군재정관리단",
-      "amount": "미기재",
-      "deadline": "2026-12-18 10:30",
-      "posted": "2026-12-15",
-      "notice_no": "UMM0966",
-      "contract": "일반경쟁",
-      "limits": [],
-      "demand": "국군재정관리단",
-      "prespec": false,
-      "base_no": "UMM0966",
-      "ord": "2",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "api:국방전자조달",
-      "life": "cancelled",
-      "changes": [
-        {
-          "field": "차수",
-          "from": "1",
-          "to": "2",
-          "detected": "2026-12-15"
-        }
-      ],
-      "removed_on": "",
-      "last_seen": "2026-12-18",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
-    {
-      "id": "d2b-UMM0973-1",
-      "source": "국방부",
-      "via": "국방전자조달 API",
-      "구분": "본공고 물품",
-      "title": "26-N-지휘통신전대 냉난방기 구매설치",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=B&anmt_numb=UMM0973&rqst_degr=1&dcsn_numb=55344&csrt_numb=55344&rqst_year=2026&bsic_stat=1&anmt_date=20261211&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
-      "agency": "국군재정관리단",
-      "amount": "3.0억원",
-      "deadline": "2026-12-18 10:30",
-      "posted": "2026-12-11",
-      "notice_no": "UMM0973",
-      "contract": "일반경쟁",
-      "limits": [],
-      "demand": "국군재정관리단",
-      "prespec": false,
-      "base_no": "UMM0973",
-      "ord": "1",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "api:국방전자조달",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-18",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
     {
       "id": "spec-R26BD00315701",
       "source": "나라장터",
@@ -336,7 +219,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "d2b-MDF0034-2",
@@ -372,7 +255,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "d2b-HCM0042-2",
@@ -408,7 +291,7 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
-      "closing_soon": false
+      "closing_soon": true
     },
     {
       "id": "nia-30266",
@@ -660,7 +543,7 @@
       "bid_refs": [],
       "rebid": false,
       "track": "api:국방전자조달",
-      "life": "corrected",
+      "life": "active",
       "changes": [
         {
           "field": "금액",
@@ -785,7 +668,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {

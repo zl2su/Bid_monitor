@@ -944,11 +944,18 @@
     "국방부|UMM0978": {
       "key": "국방부|UMM0978",
       "track": "api:국방전자조달",
-      "status": "active",
+      "status": "corrected",
       "miss": 0,
       "last_seen": "2026-12-21",
       "removed_on": "",
-      "changes": [],
+      "changes": [
+        {
+          "field": "금액",
+          "from": "미기재",
+          "to": "21.5억원",
+          "detected": "2026-12-21"
+        }
+      ],
       "ord": 1,
       "latest": {
         "id": "d2b-UMM0978-1",
@@ -958,7 +965,7 @@
         "title": "(26G230-B)한미데이터저장유통체계장비교체금융리스",
         "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=B&anmt_numb=UMM0978&rqst_degr=1&dcsn_numb=56283&csrt_numb=56283&rqst_year=2026&bsic_stat=1&anmt_date=20261216&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1",
         "agency": "국군재정관리단",
-        "amount": "미기재",
+        "amount": "21.5억원",
         "deadline": "2026-12-23 10:30",
         "posted": "2026-12-16",
         "notice_no": "UMM0978",
@@ -1195,6 +1202,43 @@
         "bid_refs": [],
         "rebid": false,
         "track": "api:사전규격"
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
+    },
+    "국방전자조달|SCI0044": {
+      "key": "국방전자조달|SCI0044",
+      "track": "api:국방전자조달",
+      "status": "active",
+      "miss": 0,
+      "last_seen": "2026-12-21",
+      "removed_on": "",
+      "changes": [],
+      "ord": 1,
+      "latest": {
+        "id": "d2b-SCI0044-1",
+        "source": "국방전자조달",
+        "via": "국방전자조달 API",
+        "구분": "본공고 물품",
+        "title": "AIP수소 구매",
+        "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=SCI&anmt_divs=A&anmt_numb=SCI0044&rqst_degr=1&dcsn_numb=53021&csrt_numb=53021&rqst_year=2026&bsic_stat=1&anmt_date=20261221&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
+        "agency": "제9121부대",
+        "amount": "3만원",
+        "deadline": "2026-12-29 10:00",
+        "posted": "2026-12-21",
+        "notice_no": "SCI0044",
+        "contract": "제한경쟁",
+        "limits": [],
+        "demand": "제9121부대",
+        "prespec": false,
+        "base_no": "SCI0044",
+        "ord": "1",
+        "spec_ref": "",
+        "ref_no": "",
+        "bid_refs": [],
+        "rebid": false,
+        "track": "api:국방전자조달"
       },
       "spec_key": "",
       "bid_key": "",

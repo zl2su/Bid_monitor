@@ -178,12 +178,23 @@ input[type="search"]:focus, select:focus {
 .bar-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem 0.8rem;
   padding: 0.55rem 0 0.7rem;
 }
 
+.chip-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
 .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+#stats, #cats { width: 100%; }
 
 .chip {
   display: inline-flex;
@@ -613,6 +624,7 @@ tr.item:hover td { background: #f8fafc; }
   .field, .field.grow, .field:not(.grow) { flex-basis: 100%; }
   .toggles { width: 100%; }
   .chips { gap: 0.4rem; }
+  .chip-stack { flex: 1 1 100%; gap: 0.4rem; }
 
   #notices thead {
     position: absolute;

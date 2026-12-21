@@ -11,3 +11,4 @@ venv/
 .DS_Store
 data/*.tmp
 site/*.tmp
+data/pending_kakao.json

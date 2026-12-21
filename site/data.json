@@ -4,7 +4,7 @@
   "first_run": false,
   "total": 28,
   "prespec": 6,
-  "new": 8,
+  "new": 3,
   "closing_soon": 19,
   "sources": [
     {
@@ -134,7 +134,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": true
     },
     {
@@ -171,7 +171,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": true
     },
     {
@@ -208,7 +208,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": true
     },
     {
@@ -245,7 +245,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": true
     },
     {
@@ -1052,7 +1052,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {

@@ -10,7 +10,7 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
 
 출력:
   data/latest.json         전체 결과
-  data/seen.json           신규 판정용 ID와 공고별 최초 발견 KST 날짜
+  data/seen.json           카카오 알림용 ID와 공고별 최초 발견 KST 날짜
   data/detail_cache.json   상세 페이지에서 읽은 마감·금액
   data/pending_kakao.json  이번 수집에서 새로 생긴 공고(알림용, 커밋하지 않음)
   site/data.json           정적 페이지가 읽는 같은 결과
@@ -198,19 +198,41 @@ def remember_first_seen(first_seen, keep, seen_ids, today, first_run=False, base
     return out
 
 
+def posted_day(value):
+    """게시일에서 달력 날짜 YYYY-MM-DD만 꺼낸다. 없거나 읽을 수 없으면 빈 값."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    parsed = parse_dt(text)
+    day = kst_day(parsed)
+    if day:
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+            return day
+        except ValueError:
+            return ""
+    return ""
+
+
 def apply_is_new(keep, first_seen, today, first_run=False, baseline_ids=None):
-    """오늘(KST) 처음 발견한 공고만 신규. 취소·삭제와 첫 수집 기준은 제외한다."""
+    """게시일이 오늘(KST)인 공고를 신규로 표시한다. 게시일이 없을 때만 최초 발견일을 본다."""
     first_seen = first_seen or {}
     baseline = {str(x) for x in (baseline_ids or []) if x}
+    today = kst_day(today) or str(today or "")[:10]
     for rec in keep or []:
         rid = str(rec.get("id") or "")
         rec["first_seen"] = first_seen.get(rid) or kst_day(rec.get("first_seen"))
+        if dropped_life(rec) or not rid:
+            rec["is_new"] = False
+            continue
+        posted = posted_day(rec.get("posted"))
+        if posted:
+            rec["is_new"] = posted == today
+            continue
         rec["is_new"] = (
             (not first_run)
-            and (not dropped_life(rec))
-            and bool(rid)
             and rid not in baseline
-            and first_seen.get(rid) == today
+            and (first_seen.get(rid) or rec.get("first_seen")) == today
         )
     return keep
 

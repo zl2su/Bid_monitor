@@ -478,8 +478,14 @@
     }
     pair("수요기관", text("span", dash(notice.demand)));
     pair("금액", text("span", notice.amount || "미기재", "strong"));
-    pair("게시일", text("span", dash(notice.posted)));
-    pair("마감", text("span", when.time ? when.date + " " + when.time : when.date));
+    const postedLine = document.createElement("div");
+    postedLine.className = "full date-line";
+    postedLine.append(text("span", "게시일", "lab"), text("span", dash(notice.posted), "dt"));
+    card.append(postedLine);
+    const dueLine = document.createElement("div");
+    dueLine.className = "full date-line";
+    dueLine.append(text("span", "마감", "lab"), text("span", when.time ? when.date + " " + when.time : when.date, "dt"));
+    card.append(dueLine);
     const methodRow = document.createElement("div");
     methodRow.className = "full";
     methodRow.append(text("span", "계약방법", "lab"), text("span", dash(notice.contract)));
@@ -627,6 +633,12 @@
     const data = state.data;
     if (!data) return;
     $("collected").textContent = collectedLine(data.updated, data.updated_tz);
+    const footerUpdated = $("footer-updated");
+    if (footerUpdated) {
+      footerUpdated.textContent = data.updated
+        ? "최근 업데이트: " + data.updated + " " + (data.updated_tz || "KST")
+        : "최근 업데이트: 없음";
+    }
     renderBanner(data);
     renderStats(data);
     renderNotices(data);
@@ -654,6 +666,133 @@
     }
   }
 
+  function crc32(bytes) {
+    let c = ~0;
+    for (let i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  }
+
+  function u16(n) { return [n & 255, (n >> 8) & 255]; }
+  function u32(n) { return [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]; }
+
+  function zipStore(files) {
+    const enc = new TextEncoder();
+    const locals = [];
+    const central = [];
+    let offset = 0;
+    files.forEach((file) => {
+      const name = enc.encode(file.name);
+      const data = enc.encode(file.text);
+      const crc = crc32(data);
+      const local = new Uint8Array([
+        ...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)
+      ]);
+      locals.push(local, name, data);
+      central.push(new Uint8Array([
+        ...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+        ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0),
+        ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)
+      ]), name);
+      offset += local.length + name.length + data.length;
+    });
+    let centralSize = 0;
+    central.forEach((part) => { centralSize += part.length; });
+    const end = new Uint8Array([
+      ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length),
+      ...u32(centralSize), ...u32(offset), ...u16(0)
+    ]);
+    return new Blob(locals.concat(central, [end]), {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+  }
+
+  function xmlEscape(value) {
+    return String(value == null ? "" : value).replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+  }
+
+  function colRef(index) {
+    let n = index + 1;
+    let name = "";
+    while (n) {
+      const rem = (n - 1) % 26;
+      name = String.fromCharCode(65 + rem) + name;
+      n = Math.floor((n - 1) / 26);
+    }
+    return name;
+  }
+
+  function sheetXml(rows, widths) {
+    const cols = widths.map((width, i) => `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`).join("");
+    const body = rows.map((row, r) => {
+      const cells = row.map((value, c) => `<c r="${colRef(c)}${r + 1}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`).join("");
+      return `<row r="${r + 1}">${cells}</row>`;
+    }).join("");
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`;
+  }
+
+  function xlsxBlob(rows, widths) {
+    const sheet = sheetXml(rows, widths);
+    const files = [
+      { name: "[Content_Types].xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+        `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+        `<Default Extension="xml" ContentType="application/xml"/>` +
+        `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+        `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+        `</Types>` },
+      { name: "_rels/.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
+        `</Relationships>` },
+      { name: "xl/workbook.xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+        `<sheets><sheet name="입찰공고" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+      { name: "xl/_rels/workbook.xml.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
+        `</Relationships>` },
+      { name: "xl/worksheets/sheet1.xml", text: sheet }
+    ];
+    return zipStore(files);
+  }
+
+  function noticeExportRow(notice) {
+    const kind = splitKind(notice["구분"]);
+    const limits = (Array.isArray(notice.limits) ? notice.limits : []).map((tag) => String(tag || "").trim()).filter((tag) => tag && tag !== "-");
+    return [
+      ddayText(ddayOf(notice.deadline)),
+      kind.kind,
+      kind.cat,
+      notice.source || "",
+      notice.demand || "",
+      notice.title || "",
+      notice.notice_no || "",
+      notice.amount || "",
+      notice.posted || "",
+      notice.deadline || "",
+      notice.contract || "",
+      limits.join(", "),
+      safeUrl(notice.url)
+    ];
+  }
+
+  function downloadXlsx() {
+    if (!state.data) return;
+    const rows = [["D-day", "공고", "분류", "출처", "수요기관", "사업명", "공고번호", "금액", "게시일", "마감", "계약방법", "참가자격", "링크"]];
+    selectedNotices(state.data).forEach((notice) => rows.push(noticeExportRow(notice)));
+    const blob = xlsxBlob(rows, [12, 12, 10, 16, 24, 46, 22, 14, 14, 20, 18, 28, 42]);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "입찰공고_" + kstToday() + ".xlsx";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   $("filters").addEventListener("input", render);
   $("filters").addEventListener("change", render);
   $("filters").addEventListener("submit", (event) => event.preventDefault());
@@ -664,6 +803,7 @@
     $("org-toggle").setAttribute("aria-expanded", open ? "true" : "false");
     $("org-toggle").classList.toggle("on", open);
   });
+  $("xlsx").addEventListener("click", downloadXlsx);
   document.querySelectorAll(".sort-segment button").forEach((button) => {
     button.addEventListener("click", () => setSort(button.dataset.sort));
   });

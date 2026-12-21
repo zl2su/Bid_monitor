@@ -9,13 +9,15 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
 나라장터·국방전자조달 API 출처는 'API 키 대기'이고, 기관 게시판 수집은 계속됩니다.
 
 출력:
-  data/latest.json       전체 결과
-  data/seen.json         신규 판정용 ID
-  data/detail_cache.json 상세 페이지에서 읽은 마감·금액
-  site/data.json         정적 페이지가 읽는 같은 결과
+  data/latest.json         전체 결과
+  data/seen.json           신규 판정용 ID
+  data/detail_cache.json   상세 페이지에서 읽은 마감·금액
+  data/pending_kakao.json  이번 수집에서 새로 생긴 공고(알림용, 커밋하지 않음)
+  site/data.json           정적 페이지가 읽는 같은 결과
 """
 import json, os, re, sys, time, concurrent.futures as cf
 import history as life
+import notify as kakao
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 import requests, urllib3
@@ -844,6 +846,8 @@ def main(kr_only=False):
         r["is_new"] = (not first_run) and r["id"] not in seen_ids
         d = dt_obj(r["deadline"]); r["closing_soon"] = bool(d and NOW <= d <= soon_limit)
     keep.sort(key=sort_key)
+    prev_notices = prev.get("notices") or load("latest.json", {}).get("notices") or []
+    kakao.write_pending(kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run), NOW_STR, kr_only)
     save("seen.json", {"ids": sorted(seen_ids | {r["id"] for r in keep}), "updated": NOW.isoformat()})
     save("detail_cache.json", dict(sorted(DETAIL_CACHE.items())))
 

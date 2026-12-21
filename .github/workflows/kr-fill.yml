@@ -58,6 +58,7 @@ jobs:
           "$PY" run.py --kr-only
 
       - name: 수집 상태 저장
+        id: save_state
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -87,6 +88,15 @@ jobs:
             save_data
           done
           exit 1
+
+      - name: 카카오톡 신규 공고 알림
+        if: steps.save_state.outcome == 'success'
+        continue-on-error: true
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
+        run: "$PY" notify.py
 
       - name: 정적 파일 캐시 무효화
         env:

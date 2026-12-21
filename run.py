@@ -10,12 +10,12 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
 
 출력:
   data/latest.json         전체 결과
-  data/seen.json           신규 판정용 ID
+  data/seen.json           신규 판정용 ID와 공고별 최초 발견 KST 날짜
   data/detail_cache.json   상세 페이지에서 읽은 마감·금액
   data/pending_kakao.json  이번 수집에서 새로 생긴 공고(알림용, 커밋하지 않음)
   site/data.json           정적 페이지가 읽는 같은 결과
 """
-import json, os, re, sys, time, concurrent.futures as cf
+import json, os, re, sys, time, subprocess, concurrent.futures as cf
 import history as life
 import notify as kakao
 from datetime import datetime, timedelta, timezone
@@ -55,6 +55,9 @@ def is_prespec_row(rec):
     return bool((rec or {}).get("prespec")) or str((rec or {}).get("구분") or "").startswith("사전규격")
 
 
+DROPPED_LIFE = {"cancelled", "removed"}
+
+
 def summary_counts(notices):
     """total·prespec은 예전처럼 본공고/사전규격을 나누고, 신규·3일 내 마감은 둘 다 센다."""
     rows = list(notices or [])
@@ -63,9 +66,166 @@ def summary_counts(notices):
     return {
         "total": len(bids),
         "prespec": len(specs),
-        "new": sum(1 for r in rows if r.get("is_new")),
+        "new": sum(1 for r in rows if r.get("is_new") and (r.get("life") or "active") not in DROPPED_LIFE),
         "closing_soon": sum(1 for r in rows if r.get("closing_soon")),
     }
+
+
+def kst_day(value):
+    """날짜·시각 문자열에서 KST 달력 날짜 YYYY-MM-DD만 꺼낸다."""
+    text = str(value or "").strip()
+    if len(text) >= 10 and text[4] == "-" and text[7] == "-":
+        return text[:10]
+    return ""
+
+
+def dropped_life(rec):
+    return ((rec or {}).get("life") or "active") in DROPPED_LIFE
+
+
+def load_first_seen_map(seen=None, history=None):
+    """seen.json 의 ID별 최초 발견일을 읽는다. history 항목은 ID가 같을 때만 보탠다."""
+    out = {}
+    raw = (seen or {}).get("first_seen") or {}
+    if isinstance(raw, dict):
+        for rid, value in raw.items():
+            day = kst_day(value)
+            if rid and day:
+                out[str(rid)] = day
+    seen_ids = {str(x) for x in ((seen or {}).get("ids") or []) if x}
+    for item in ((history or {}).get("items") or {}).values():
+        latest = item.get("latest") or {}
+        rid = str(latest.get("id") or "")
+        day = kst_day(item.get("first_seen") or latest.get("first_seen"))
+        # 차수가 바뀌어 ID가 달라진 경우에는 이력의 옛 날짜를 새 ID에 붙이지 않는다.
+        if rid and day and rid not in out and (not seen_ids or rid in seen_ids):
+            out[rid] = day
+    return out
+
+
+def _commit_kst_day(iso):
+    try:
+        stamp = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.astimezone(KST).strftime("%Y-%m-%d")
+
+
+def git_seen_snapshots(repo=None):
+    """data/seen.json 이력. [(kst_date, ids), ...] 오래된 순. git이 없으면 빈 목록."""
+    repo = repo or BASE
+    try:
+        log = subprocess.check_output(
+            ["git", "-C", repo, "log", "--reverse", "--format=%H %cI", "--", "data/seen.json"],
+            text=True, stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        return []
+    snaps = []
+    for line in log.splitlines():
+        parts = line.split(" ", 1)
+        if len(parts) != 2:
+            continue
+        sha, iso = parts
+        try:
+            blob = subprocess.check_output(
+                ["git", "-C", repo, "show", f"{sha}:data/seen.json"],
+                text=True, stderr=subprocess.DEVNULL,
+            )
+            data = json.loads(blob)
+        except Exception:
+            continue
+        day = _commit_kst_day(iso)
+        ids = [str(x) for x in (data.get("ids") or []) if x]
+        if day:
+            snaps.append((day, ids, data.get("first_seen") if isinstance(data.get("first_seen"), dict) else {}))
+    return snaps
+
+
+def git_baseline_ids(repo=None, snapshots=None):
+    """첫 수집 때 한꺼번에 들어간 ID. 이날 신규로 보지 않는다."""
+    snaps = git_seen_snapshots(repo) if snapshots is None else snapshots
+    if not snaps:
+        return set()
+    return set(snaps[0][1])
+
+
+def git_first_seen_dates(repo=None, snapshots=None):
+    """seen.json 이력에서 ID가 처음 나타난 KST 날짜. 첫 수집 기준 ID는 빼 둔다."""
+    snaps = git_seen_snapshots(repo) if snapshots is None else snapshots
+    if not snaps:
+        return {}
+    baseline = set(snaps[0][1])
+    found = {}
+    for day, ids, recorded in snaps:
+        for rid, value in (recorded or {}).items():
+            stamp = kst_day(value)
+            if rid and stamp and str(rid) not in baseline:
+                found[str(rid)] = stamp
+        for rid in ids:
+            if rid in baseline or rid in found:
+                continue
+            found[rid] = day
+    return found
+
+
+def remember_first_seen(first_seen, keep, seen_ids, today, first_run=False, baseline_ids=None,
+                        prev_notices=None, prev_updated="", git_dates=None):
+    """공고 ID별 최초 발견 KST 날짜를 채운다. 첫 수집 기준 목록은 비워 둔다."""
+    out = dict(first_seen or {})
+    baseline = {str(x) for x in (baseline_ids or []) if x}
+    seen_ids = {str(x) for x in (seen_ids or []) if x}
+    prev_day = kst_day(prev_updated)
+    prev_new = {str(n.get("id")) for n in (prev_notices or []) if n.get("is_new") and n.get("id")}
+    git_dates = git_dates or {}
+    ids = {str(r.get("id")) for r in (keep or []) if r.get("id")} | seen_ids
+    for rid in ids:
+        if not rid or rid in out or rid in baseline:
+            continue
+        if first_run:
+            continue
+        if rid not in seen_ids:
+            out[rid] = today
+            continue
+        if rid in prev_new and prev_day:
+            out[rid] = prev_day
+            continue
+        day = kst_day(git_dates.get(rid))
+        if day:
+            out[rid] = day
+    return out
+
+
+def apply_is_new(keep, first_seen, today, first_run=False, baseline_ids=None):
+    """오늘(KST) 처음 발견한 공고만 신규. 취소·삭제와 첫 수집 기준은 제외한다."""
+    first_seen = first_seen or {}
+    baseline = {str(x) for x in (baseline_ids or []) if x}
+    for rec in keep or []:
+        rid = str(rec.get("id") or "")
+        rec["first_seen"] = first_seen.get(rid) or kst_day(rec.get("first_seen"))
+        rec["is_new"] = (
+            (not first_run)
+            and (not dropped_life(rec))
+            and bool(rid)
+            and rid not in baseline
+            and first_seen.get(rid) == today
+        )
+    return keep
+
+
+def stamp_history_first_seen(history, first_seen):
+    """이력 항목에 최초 발견일을 남긴다. 이미 있는 값은 덮지 않는다."""
+    first_seen = first_seen or {}
+    for item in ((history or {}).get("items") or {}).values():
+        rid = str((item.get("latest") or {}).get("id") or "")
+        day = first_seen.get(rid) or kst_day(item.get("first_seen")) or ""
+        if day:
+            item["first_seen"] = day
+        elif "first_seen" in item and not item.get("first_seen"):
+            item["first_seen"] = ""
+    return history
 
 
 def dump(path, obj):
@@ -854,19 +1014,43 @@ def main(kr_only=False):
     life.prune_expired(hist, NOW_STR)
     for k in [k for k, it in hist.get("items", {}).items() if excluded((it.get("latest") or {}).get("title") or "")]:
         del hist["items"][k]  # 제외 단어(예: 선정 결과)가 새로 생기면 이미 쌓인 공고도 함께 뺀다
-    save("history.json", hist)
     keep = life.display_notices(hist, NOW_STR)
 
     seen = load("seen.json", {"ids": []}); seen_ids = set(seen.get("ids", []))
     first_run = not seen_ids
     soon_limit = NOW + timedelta(days=CFG["closing_soon_days"])
+    prev_notices = prev.get("notices") or load("latest.json", {}).get("notices") or []
+    prev_updated = prev.get("updated") or load("latest.json", {}).get("updated") or ""
+    first_seen = load_first_seen_map(seen, hist)
+    baseline_ids = {str(x) for x in (seen.get("baseline_ids") or []) if x}
+    missing = [rid for rid in seen_ids if rid not in first_seen]
+    git_dates = {}
+    if not first_run and (missing or not baseline_ids):
+        snaps = git_seen_snapshots()
+        if not baseline_ids:
+            baseline_ids = git_baseline_ids(snapshots=snaps)
+        git_dates = git_first_seen_dates(snapshots=snaps)
+    first_seen = remember_first_seen(
+        first_seen, keep, seen_ids, today, first_run=first_run, baseline_ids=baseline_ids,
+        prev_notices=prev_notices, prev_updated=prev_updated, git_dates=git_dates,
+    )
+    apply_is_new(keep, first_seen, today, first_run=first_run, baseline_ids=baseline_ids)
     for r in keep:
-        r["is_new"] = (not first_run) and r["id"] not in seen_ids
         d = dt_obj(r["deadline"]); r["closing_soon"] = bool(d and NOW <= d <= soon_limit)
     keep.sort(key=sort_key)
-    prev_notices = prev.get("notices") or load("latest.json", {}).get("notices") or []
+    stamp_history_first_seen(hist, first_seen)
+    save("history.json", hist)
     kakao.write_pending(kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run), NOW_STR, kr_only)
-    save("seen.json", {"ids": sorted(seen_ids | {r["id"] for r in keep}), "updated": NOW.isoformat()})
+    seen_out = {
+        "ids": sorted(seen_ids | {r["id"] for r in keep}),
+        "first_seen": dict(sorted(first_seen.items())),
+        "updated": NOW.isoformat(),
+    }
+    if first_run:
+        seen_out["baseline_ids"] = sorted(seen_out["ids"])
+    elif baseline_ids:
+        seen_out["baseline_ids"] = sorted(baseline_ids)
+    save("seen.json", seen_out)
     save("detail_cache.json", dict(sorted(DETAIL_CACHE.items())))
 
     # 기관별 상태

@@ -82,6 +82,7 @@ def hold_tracks(history, notices, tracks):
         items[key] = {
             "key": key, "track": track, "status": life, "miss": 0,
             "last_seen": (rec.get("last_seen") or "")[:10],
+            "first_seen": (rec.get("first_seen") or "")[:10],
             "removed_on": rec.get("removed_on") or "",
             "changes": list(rec.get("changes") or []),
             "ord": ord_num(rec.get("ord")),
@@ -127,7 +128,8 @@ def apply_history(history, records, ok_tracks, today, now=None):
                 continue
             items[key] = {
                 "key": key, "track": track, "status": "cancelled" if rec.get("cancel") else "active",
-                "miss": 0, "last_seen": today, "removed_on": "", "changes": [],
+                "miss": 0, "last_seen": today, "first_seen": (rec.get("first_seen") or "")[:10],
+                "removed_on": "", "changes": [],
                 "ord": ord_num(rec.get("ord")), "latest": latest,
             }
             continue
@@ -138,6 +140,8 @@ def apply_history(history, records, ok_tracks, today, now=None):
         prev["ord"] = ord_num(rec.get("ord"))
         prev["miss"] = 0
         prev["last_seen"] = today
+        if not prev.get("first_seen") and rec.get("first_seen"):
+            prev["first_seen"] = (rec.get("first_seen") or "")[:10]
         prev["removed_on"] = ""
         if rec.get("cancel"):
             prev["status"] = "cancelled"
@@ -255,6 +259,7 @@ def display_notices(history, now=None):
         latest["changes"] = list(item.get("changes") or [])
         latest["removed_on"] = item.get("removed_on") or ""
         latest["last_seen"] = item.get("last_seen") or ""
+        latest["first_seen"] = (item.get("first_seen") or "")[:10]
         spec_url, spec_title = _url_of(items, item.get("spec_key"))
         bid_url, bid_title = _url_of(items, item.get("bid_key"))
         re_url, re_title = _url_of(items, item.get("rebid_key"))

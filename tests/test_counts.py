@@ -58,6 +58,15 @@ class SummaryCountsTest(unittest.TestCase):
         counts = run.summary_counts([])
         self.assertEqual(counts, {"total": 0, "prespec": 0, "new": 0, "closing_soon": 0})
 
+    def test_cancelled_new_flag_is_not_counted(self):
+        notices = [
+            row(id="bid-new", is_new=True),
+            row(id="bid-cancel", is_new=True, life="cancelled"),
+            row(id="spec-gone", prespec=True, 구분="사전규격", is_new=True, life="removed"),
+        ]
+        counts = run.summary_counts(notices)
+        self.assertEqual(counts["new"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

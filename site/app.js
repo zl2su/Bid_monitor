@@ -127,8 +127,15 @@
 
   function splitDeadline(value) {
     if (!value) return { date: "미확인", time: "" };
-    const parts = String(value).split(" ");
+    const parts = String(value).trim().split(/\s+/);
     return { date: parts[0], time: parts[1] || "" };
+  }
+
+  function fillWhenCell(cell, value, emptyText) {
+    const when = splitDeadline(value);
+    const date = value ? when.date : emptyText;
+    cell.append(document.createTextNode(date));
+    if (value && when.time) cell.append(text("span", when.time, "time"));
   }
 
   function haystack(notice) {
@@ -140,14 +147,15 @@
   function renderStats(data) {
     const notices = data.notices || [];
     const bids = notices.filter((notice) => !isPrespec(notice) && !isClosed(notice));
+    const open = notices.filter((notice) => !isClosed(notice) && !isDropped(notice));
     const waiting = (data.sources || []).filter((source) => source.status === "API 키 대기").length;
     const items = [
-      ["게시 중", bids.filter((notice) => !isDropped(notice)).length, "live"],
+      ["게시 중", open.length, "live"],
       ["정정", bids.filter((notice) => lifeOf(notice) === "corrected").length, "corrected"],
       ["취소·삭제", bids.filter((notice) => isDropped(notice)).length, "drop"],
       ["사전규격", notices.filter((notice) => isPrespec(notice) && !isClosed(notice)).length, "prespec"],
-      ["신규", bids.filter((notice) => notice.is_new && !isDropped(notice)).length, "new"],
-      ["3일 내 마감", bids.filter((notice) => within3(ddayOf(notice.deadline)) && !isDropped(notice)).length, "soon"]
+      ["신규", open.filter((notice) => notice.is_new).length, "new"],
+      ["3일 내 마감", open.filter((notice) => within3(ddayOf(notice.deadline))).length, "soon"]
     ];
     const root = $("stats");
     root.replaceChildren();
@@ -246,7 +254,7 @@
       if (isPrespec(notice) || lifeOf(notice) !== "corrected") return false;
     } else if (state.set === "drop") {
       if (isPrespec(notice) || !isDropped(notice)) return false;
-    } else if (isPrespec(notice) || isDropped(notice)) {
+    } else if (isDropped(notice)) {
       return false;
     }
     if (state.soon && !within3(ddayOf(notice.deadline))) return false;
@@ -535,12 +543,11 @@
 
     const posted = document.createElement("td");
     posted.className = "posted desk";
-    posted.textContent = dash(notice.posted);
+    fillWhenCell(posted, notice.posted, "-");
 
     const due = document.createElement("td");
     due.className = "due desk";
-    due.append(document.createTextNode(when.date));
-    if (when.time) due.append(text("span", when.time, "time"));
+    fillWhenCell(due, notice.deadline, "미확인");
 
     const method = document.createElement("td");
     method.className = "method desk";

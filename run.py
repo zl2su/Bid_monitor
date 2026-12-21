@@ -50,6 +50,24 @@ def load(p, d):
     except Exception:
         return d
 
+def is_prespec_row(rec):
+    """사전규격 행인지. 본공고 건수(total)에는 넣지 않는다."""
+    return bool((rec or {}).get("prespec")) or str((rec or {}).get("구분") or "").startswith("사전규격")
+
+
+def summary_counts(notices):
+    """total·prespec은 예전처럼 본공고/사전규격을 나누고, 신규·3일 내 마감은 둘 다 센다."""
+    rows = list(notices or [])
+    bids = [r for r in rows if not is_prespec_row(r)]
+    specs = [r for r in rows if is_prespec_row(r)]
+    return {
+        "total": len(bids),
+        "prespec": len(specs),
+        "new": sum(1 for r in rows if r.get("is_new")),
+        "closing_soon": sum(1 for r in rows if r.get("closing_soon")),
+    }
+
+
 def dump(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -915,11 +933,12 @@ def main(kr_only=False):
             notes.append(f"사전규격 {n_pre}건")
         per.append({"source": s, "status": st, "count": n, "prespec": n_pre, "note": " · ".join(dict.fromkeys(notes))})
 
-    bids = [r for r in keep if not r.get("prespec")]
-    specs = [r for r in keep if r.get("prespec")]
+    counts = summary_counts(keep)
+    bids = [r for r in keep if not is_prespec_row(r)]
+    specs = [r for r in keep if is_prespec_row(r)]
     out = {"updated": NOW.strftime("%Y-%m-%d %H:%M"), "updated_tz": "KST", "first_run": first_run,
-           "total": len(bids), "prespec": len(specs), "new": sum(r["is_new"] for r in bids),
-           "closing_soon": sum(r["closing_soon"] for r in bids),
+           "total": counts["total"], "prespec": counts["prespec"], "new": counts["new"],
+           "closing_soon": counts["closing_soon"],
            "sources": per, "notices": keep}
     blob = json.dumps(out, ensure_ascii=False)
     key = service_key()

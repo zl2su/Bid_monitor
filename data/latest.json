@@ -1,10 +1,10 @@
 {
-  "updated": "2026-12-21 10:40",
+  "updated": "2026-12-21 10:48",
   "updated_tz": "KST",
   "first_run": false,
   "total": 27,
-  "prespec": 1,
-  "new": 1,
+  "prespec": 5,
+  "new": 0,
   "closing_soon": 15,
   "sources": [
     {
@@ -12,42 +12,42 @@
       "status": "ok",
       "count": 2,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 API 정상"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "국방부",
       "status": "ok",
       "count": 6,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 키 승인 대기 · 사전규격 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "국방전자조달",
       "status": "ok",
       "count": 8,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 API 정상"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "조달청 서울",
-      "status": "error",
+      "status": "ok",
       "count": 0,
-      "prespec": 0,
-      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 키 승인 대기"
+      "prespec": 2,
+      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 키 승인 대기 · 사전규격 API 정상 · 사전규격 2건"
     },
     {
       "source": "나라장터",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-21 10:36 · 나라장터 키 승인 대기"
+      "note": "나라장터 키 승인 대기 · 사전규격 API 정상"
     },
     {
       "source": "ADD",
       "status": "ok",
       "count": 0,
-      "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "prespec": 2,
+      "note": "나라장터 키 승인 대기 · 사전규격 API 정상 · 국방전자조달 API 정상 · 사전규격 2건"
     },
     {
       "source": "군수사",
@@ -61,42 +61,42 @@
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 키 승인 대기 · 사전규격 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "기품원",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 나라장터 키 승인 대기 · 국방전자조달 API 정상"
+      "note": "나라장터 키 승인 대기 · 사전규격 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "IITP",
       "status": "국내 대기",
       "count": 8,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-21 10:36"
+      "note": "국내 수집 대기, 마지막 확인 12-21 10:40"
     },
     {
       "source": "NIA",
       "status": "ok",
       "count": 3,
       "prespec": 1,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기 · 사전규격 1건"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 키 승인 대기 · 사전규격 API 정상 · 사전규격 1건"
     },
     {
       "source": "NIPA",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 키 승인 대기 · 사전규격 API 정상"
     },
     {
       "source": "KEIT",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 키 승인 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 0건) · 나라장터 키 승인 대기 · 사전규격 API 정상"
     }
   ],
   "notices": [
@@ -134,6 +134,150 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
+      "closing_soon": true
+    },
+    {
+      "id": "spec-R26BD00316591",
+      "source": "조달청 서울",
+      "via": "나라장터 사전규격 API",
+      "구분": "사전규격",
+      "title": "(장기계속) 2027-2030년 한국국제협력단 사무용 전산기기(복합기, 프린터) 및 통합출력관리시스템(MPS) 용역",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00316591&fileType=BFDTL&fileSeq=1",
+      "agency": "조달청 서울지방조달청",
+      "amount": "5.2억원",
+      "deadline": "2026-12-21 23:59",
+      "posted": "2026-12-16 10:16",
+      "notice_no": "R26BD00316591",
+      "contract": "",
+      "limits": [],
+      "demand": "한국국제협력단",
+      "prespec": true,
+      "base_no": "R26BD00316591",
+      "ord": "",
+      "spec_ref": "R26BD00316591",
+      "ref_no": "협운영-5587",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:사전규격",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-21",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
+      "closing_soon": true
+    },
+    {
+      "id": "spec-R26BD00316882",
+      "source": "ADD",
+      "via": "나라장터 사전규격 API",
+      "구분": "사전규격",
+      "title": "기동형 SAR위성 분석/교란장비 제작",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00316882&fileType=BFDTL&fileSeq=1",
+      "agency": "국방과학연구소",
+      "amount": "12.0억원",
+      "deadline": "2026-12-21 23:59",
+      "posted": "2026-12-16 17:05",
+      "notice_no": "R26BD00316882",
+      "contract": "",
+      "limits": [],
+      "demand": "국방과학연구소",
+      "prespec": true,
+      "base_no": "R26BD00316882",
+      "ord": "",
+      "spec_ref": "R26BD00316882",
+      "ref_no": "RG260129TD",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:사전규격",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-21",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
+      "closing_soon": true
+    },
+    {
+      "id": "spec-R26BD00316601",
+      "source": "ADD",
+      "via": "나라장터 사전규격 API",
+      "구분": "사전규격",
+      "title": "무인 지상 로봇 플랫폼",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00316601&fileType=BFDTL&fileSeq=1",
+      "agency": "국방과학연구소",
+      "amount": "7.9억원",
+      "deadline": "2026-12-21 23:59",
+      "posted": "2026-12-16 10:30",
+      "notice_no": "R26BD00316601",
+      "contract": "",
+      "limits": [],
+      "demand": "국방과학연구소",
+      "prespec": true,
+      "base_no": "R26BD00316601",
+      "ord": "",
+      "spec_ref": "R26BD00316601",
+      "ref_no": "261558",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:사전규격",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-21",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
+      "closing_soon": true
+    },
+    {
+      "id": "spec-R26BD00316577",
+      "source": "조달청 서울",
+      "via": "나라장터 사전규격 API",
+      "구분": "사전규격",
+      "title": "외교사이버안전센터 보안관제 용역 고도화",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00316577&fileType=BFDTL&fileSeq=1",
+      "agency": "조달청 서울지방조달청",
+      "amount": "4.5억원",
+      "deadline": "2026-12-21 23:59",
+      "posted": "2026-12-16 09:53",
+      "notice_no": "R26BD00316577",
+      "contract": "",
+      "limits": [],
+      "demand": "외교부",
+      "prespec": true,
+      "base_no": "R26BD00316577",
+      "ord": "",
+      "spec_ref": "R26BD00316577",
+      "ref_no": "외교정보보안담당관-6591-강강석",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:사전규격",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-21",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
       "closing_soon": true
     },
     {
@@ -501,7 +645,7 @@
       "bid_refs": [],
       "rebid": false,
       "track": "api:국방전자조달",
-      "life": "corrected",
+      "life": "active",
       "changes": [
         {
           "field": "금액",
@@ -798,7 +942,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {

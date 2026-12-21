@@ -633,6 +633,12 @@
     const data = state.data;
     if (!data) return;
     $("collected").textContent = collectedLine(data.updated, data.updated_tz);
+    const footerUpdated = $("footer-updated");
+    if (footerUpdated) {
+      footerUpdated.textContent = data.updated
+        ? "최근 업데이트: " + data.updated + " " + (data.updated_tz || "KST")
+        : "최근 업데이트: 없음";
+    }
     renderBanner(data);
     renderStats(data);
     renderNotices(data);

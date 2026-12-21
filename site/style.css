@@ -582,6 +582,15 @@ tr.item:hover td { background: #f8fafc; }
 
 .footer p { margin: 0.25rem 0; }
 
+.footer-updated {
+  margin: 0.7rem 0 0;
+  color: #5c6b7c;
+  font-size: 0.78rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -600,6 +609,7 @@ tr.item:hover td { background: #f8fafc; }
   .now { margin-left: auto; flex: 0 0 auto; font-size: 0.74rem; white-space: nowrap; }
   .segment, .xlsx-btn { height: 36px; }
   .collected { font-size: 0.74rem; }
+  .footer-updated { font-size: 0.74rem; }
   .field, .field.grow, .field:not(.grow) { flex-basis: 100%; }
   .toggles { width: 100%; }
   .chips { gap: 0.4rem; }

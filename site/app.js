@@ -2,7 +2,8 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false, source: "" };
+  const state = { data: null, sort: "deadline", set: "live", onlyNew: false, soon: false, source: "", category: "" };
+  const CATEGORIES = ["용역", "물품", "사업공고"];
   const GROUPS = [
     ["this", "이번 주 마감"],
     ["next", "다음 주 마감"],
@@ -95,6 +96,10 @@
     return { kind: kind, cat: cat };
   }
 
+  function noticeCat(notice) {
+    return splitKind(notice["구분"]).cat;
+  }
+
   function kindBadge(raw) {
     return text("span", splitKind(raw).kind, kindClass(raw));
   }
@@ -156,6 +161,20 @@
       chip.addEventListener("click", () => applyChip(key));
       root.append(chip);
     });
+    const counted = (data.notices || []).filter((notice) => matchesNotice(notice, true));
+    const cats = $("cats");
+    cats.replaceChildren();
+    CATEGORIES.forEach((cat) => {
+      const num = counted.filter((notice) => noticeCat(notice) === cat).length;
+      const on = state.category === cat;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip" + (on ? " on" : "") + (num === 0 && !on ? " zero" : "");
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+      chip.append(text("span", cat), text("b", String(num)));
+      chip.addEventListener("click", () => applyCategory(cat));
+      cats.append(chip);
+    });
     if (state.source) {
       const chip = document.createElement("button");
       chip.type = "button";
@@ -182,6 +201,7 @@
       state.onlyNew = false;
       state.soon = false;
       state.source = "";
+      state.category = "";
     } else if (key === "new") {
       state.onlyNew = !state.onlyNew;
     } else if (key === "soon") {
@@ -189,6 +209,11 @@
     } else {
       state.set = key;
     }
+    render();
+  }
+
+  function applyCategory(cat) {
+    state.category = state.category === cat ? "" : cat;
     render();
   }
 
@@ -211,27 +236,30 @@
     banner.hidden = false;
   }
 
-  function selectedNotices(data) {
+  function matchesNotice(notice, ignoreCategory) {
     const q = $("q").value.trim().toLowerCase();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+    if (isClosed(notice)) return false; // 마감일이 지난 공고는 숨긴다
+    if (state.set === "prespec") {
+      if (!isPrespec(notice)) return false;
+    } else if (state.set === "corrected") {
+      if (isPrespec(notice) || lifeOf(notice) !== "corrected") return false;
+    } else if (state.set === "drop") {
+      if (isPrespec(notice) || !isDropped(notice)) return false;
+    } else if (isPrespec(notice) || isDropped(notice)) {
+      return false;
+    }
+    if (state.soon && !within3(ddayOf(notice.deadline))) return false;
+    if (state.onlyNew && !notice.is_new) return false;
+    if (state.source && notice.source !== state.source) return false;
+    if (!ignoreCategory && state.category && noticeCat(notice) !== state.category) return false;
+    if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
+    return true;
+  }
+
+  function selectedNotices(data) {
     return (data.notices || [])
-      .filter((notice) => {
-        if (isClosed(notice)) return false; // 마감일이 지난 공고는 숨긴다
-        if (state.set === "prespec") {
-          if (!isPrespec(notice)) return false;
-        } else if (state.set === "corrected") {
-          if (isPrespec(notice) || lifeOf(notice) !== "corrected") return false;
-        } else if (state.set === "drop") {
-          if (isPrespec(notice) || !isDropped(notice)) return false;
-        } else if (isPrespec(notice) || isDropped(notice)) {
-          return false;
-        }
-        if (state.soon && !within3(ddayOf(notice.deadline))) return false;
-        if (state.onlyNew && !notice.is_new) return false;
-        if (state.source && notice.source !== state.source) return false;
-        if (terms.length && !terms.every((term) => haystack(notice).includes(term))) return false;
-        return true;
-      })
+      .filter((notice) => matchesNotice(notice, false))
       .sort(compareNotices);
   }
 
@@ -384,12 +412,12 @@
     const table = $("notices");
     const empty = $("empty");
     body.replaceChildren();
-    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || state.source;
+    const narrowing = state.set !== "live" || state.onlyNew || state.soon || $("q").value.trim() || state.source || state.category;
     $("shown").textContent = narrowing ? notices.length + "건 표시 중" : "";
     if (!notices.length) {
       table.hidden = true;
       empty.hidden = false;
-      empty.textContent = all.length
+      empty.textContent = (data.notices || []).length
         ? "조건에 맞는 공고가 없습니다."
         : "지금 표시할 공고가 없습니다. 아래 수집 상태에서 출처별 결과를 확인해 주세요.";
       return;

@@ -185,6 +185,8 @@ input[type="search"]:focus, select:focus {
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
+#cats { flex: 0 1 auto; }
+
 .chip {
   display: inline-flex;
   align-items: baseline;
@@ -613,6 +615,7 @@ tr.item:hover td { background: #f8fafc; }
   .field, .field.grow, .field:not(.grow) { flex-basis: 100%; }
   .toggles { width: 100%; }
   .chips { gap: 0.4rem; }
+  #cats { flex: 1 1 100%; }
 
   #notices thead {
     position: absolute;

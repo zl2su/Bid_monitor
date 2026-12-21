@@ -51,7 +51,7 @@ body {
 .skip:focus { top: 0.75rem; }
 
 .wrap {
-  width: min(1040px, calc(100% - 2rem));
+  width: min(1180px, calc(100% - 2rem));
   margin: 0 auto;
 }
 
@@ -342,12 +342,12 @@ main { padding: 0.85rem 0 2rem; }
 
 #notices { table-layout: fixed; }
 .c-dday { width: 5.4rem; }
-.c-notice { width: 4.15rem; }
+.c-notice { width: 4.4rem; }
 .c-cat { width: 3.75rem; }
 .c-demand { width: 7.2rem; }
 .c-amt { width: 5.1rem; }
-.c-post { width: 6rem; }
-.c-due { width: 6.3rem; }
+.c-post { width: 7.1rem; }
+.c-due { width: 7.1rem; }
 .c-method { width: 6.5rem; }
 .c-qual { width: 5rem; }
 #notices td.title { min-width: 0; }
@@ -356,6 +356,13 @@ main { padding: 0.85rem 0 2rem; }
   padding-left: 0.28rem;
   padding-right: 0.28rem;
   overflow: hidden;
+}
+#notices th:nth-child(7), #notices td.posted,
+#notices th:nth-child(8), #notices td.due {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 .card-grid { display: none; }
 
@@ -498,6 +505,12 @@ tr.item:hover td { background: #f8fafc; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.posted .time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
 
 .method { font-size: 0.86rem; line-height: 1.35; }
 
@@ -509,12 +522,12 @@ tr.item:hover td { background: #f8fafc; }
 
 .due {
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.due .time { display: block; color: var(--muted); font-size: 0.84rem; font-weight: 500; }
+.due .time { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 
@@ -614,7 +627,7 @@ tr.item:hover td { background: #f8fafc; }
 }
 
 @media (max-width: 767px) {
-  .wrap { width: min(1040px, calc(100% - 1.1rem)); }
+  .wrap { width: min(1180px, calc(100% - 1.1rem)); }
   .top-row { flex-wrap: nowrap; align-items: center; gap: 0.45rem; }
   .top-row h1 { flex: 1 1 auto; min-width: 0; font-size: 1.02rem; }
   .now { margin-left: auto; flex: 0 0 auto; font-size: 0.74rem; white-space: nowrap; }

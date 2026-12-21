@@ -538,7 +538,7 @@ def api_items(url, params):
     return out
 
 def src_g2b():
-    base = "https://apis.data.go.kr/1230000/ad/BidPublicInfoService"
+    base = "https://apis.data.go.kr/1230000/ad/BidPublicInfoService02"
     bg = (NOW - timedelta(days=CFG["lookback_days"])).strftime("%Y%m%d0000"); ed = NOW.strftime("%Y%m%d%H%M")
     out = []
     for op, busi in (("getBidPblancListInfoServc", "용역"), ("getBidPblancListInfoThng", "물품")):

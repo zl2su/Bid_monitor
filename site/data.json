@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-21 16:50",
+  "updated": "2026-12-21 17:57",
   "updated_tz": "KST",
   "first_run": false,
   "total": 27,
-  "prespec": 5,
+  "prespec": 6,
   "new": 0,
   "closing_soon": 14,
   "sources": [
@@ -18,7 +18,7 @@
       "source": "국방부",
       "status": "error",
       "count": 6,
-      "prespec": 0,
+      "prespec": 1,
       "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
     },
     {
@@ -40,7 +40,7 @@
       "status": "error",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 사전규격은 국내 수집 대기, 마지막 확인 12-21 13:50 · 나라장터 국내 수집 대기"
+      "note": "기관 사이트 직접 접속 불가· 나라장터 국내 수집 대기"
     },
     {
       "source": "ADD",
@@ -72,10 +72,10 @@
     },
     {
       "source": "IITP",
-      "status": "국내 대기",
+      "status": "ok",
       "count": 8,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-21 13:50"
+      "note": "기관 사이트 게시판 확인 (최근 30건 중 ICT 6건) · 사업공고 확인 30건 · 마감·금액은 나라장터 원문 확인 필요"
     },
     {
       "source": "NIA",
@@ -670,6 +670,42 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
+      "closing_soon": true
+    },
+    {
+      "id": "spec-R26BD00318219",
+      "source": "국방부",
+      "via": "나라장터 사전규격 API",
+      "구분": "사전규격",
+      "title": "'27년 통신장비 구매",
+      "url": "https://www.g2b.go.kr/",
+      "agency": "국방부 육군본부",
+      "amount": "0.1억원",
+      "deadline": "2026-12-24 00:00",
+      "posted": "2026-12-21 14:41",
+      "notice_no": "R26BD00318219",
+      "contract": "",
+      "limits": [],
+      "demand": "국방부 육군본부",
+      "prespec": true,
+      "base_no": "R26BD00318219",
+      "ord": "",
+      "spec_ref": "R26BD00318219",
+      "ref_no": "PS2026LCG57181",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:사전규격",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-21",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
       "closing_soon": true
     },
     {

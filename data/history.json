@@ -1243,6 +1243,43 @@
       "spec_key": "",
       "bid_key": "",
       "rebid_key": ""
+    },
+    "국방부|R26BD00318219": {
+      "key": "국방부|R26BD00318219",
+      "track": "api:사전규격",
+      "status": "active",
+      "miss": 0,
+      "last_seen": "2026-12-21",
+      "removed_on": "",
+      "changes": [],
+      "ord": 0,
+      "latest": {
+        "id": "spec-R26BD00318219",
+        "source": "국방부",
+        "via": "나라장터 사전규격 API",
+        "구분": "사전규격",
+        "title": "'27년 통신장비 구매",
+        "url": "https://www.g2b.go.kr/",
+        "agency": "국방부 육군본부",
+        "amount": "0.1억원",
+        "deadline": "2026-12-24 00:00",
+        "posted": "2026-12-21 14:41",
+        "notice_no": "R26BD00318219",
+        "contract": "",
+        "limits": [],
+        "demand": "국방부 육군본부",
+        "prespec": true,
+        "base_no": "R26BD00318219",
+        "ord": "",
+        "spec_ref": "R26BD00318219",
+        "ref_no": "PS2026LCG57181",
+        "bid_refs": [],
+        "rebid": false,
+        "track": "api:사전규격"
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     }
   }
 }

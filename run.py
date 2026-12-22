@@ -12,7 +12,7 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
   data/latest.json         전체 결과
   data/seen.json           카카오 알림용 ID와 공고별 최초 발견 KST 날짜
   data/detail_cache.json   상세 페이지에서 읽은 마감·금액
-  data/pending_kakao.json  이번 수집에서 새로 생긴 공고(알림용, 커밋하지 않음)
+  data/pending_kakao.json  이번 수집에서 처음 발견되고 화면 신규(is_new)인 공고(알림용, 커밋하지 않음)
   site/data.json           정적 페이지가 읽는 같은 결과
 """
 import html as htmlmod

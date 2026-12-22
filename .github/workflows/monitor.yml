@@ -1,13 +1,13 @@
-# 평일 09:00·17:30 KST에 공고를 수집하고 GitHub Pages로 배포합니다.
+# 평일 09:07·17:30 KST에 공고를 수집하고 GitHub Pages로 배포합니다.
 # cron은 UTC입니다. 한국은 서머타임이 없어 UTC+9가 고정입니다.
-# 09:00 KST = 00:00 UTC, 17:30 KST = 08:30 UTC.
+# 09:07 KST = 00:07 UTC, 17:30 KST = 08:30 UTC.
 # 이 워크플로는 GitHub 호스티드 러너만 씁니다. 해외에서 막히는 사전규격·IITP는
 # 마지막 결과를 유지하고, 국내 러너 워크플로(kr-fill.yml)가 깨어 있을 때 보충합니다.
 name: 입찰공고 수집 및 배포
 
 on:
   schedule:
-    - cron: "0 0 * * 1-5"
+    - cron: "7 0 * * 1-5"
     - cron: "30 8 * * 1-5"
   workflow_dispatch:
   push:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""수집이 끝난 뒤 새로 생긴 공고를 카카오톡 '나에게 보내기'로 알립니다.
+"""수집이 끝난 뒤 화면 신규(is_new)이면서 새로 발견한 공고를 카카오톡 '나에게 보내기'로 알립니다.
 
 run.py 가 이전 seen.json · 직전 목록과 비교해 data/pending_kakao.json 을 쓰고,
 워크플로는 수집 상태 저장이 성공한 뒤에 이 스크립트를 실행합니다.
@@ -40,7 +40,13 @@ def notice_key(rec):
 
 
 def detect_new_bids(current, prev_ids, prev_notices, first_run=False):
-    """이전 저장 상태에 없던 공고만 고른다. 첫 수집·차수 변경·취소·삭제는 제외."""
+    """이전 저장 상태에 없고 화면 신규(is_new)인 공고만 고른다.
+
+    첫 수집·차수 변경·취소·삭제·이미 본 공고는 제외한다.
+    is_new는 apply_is_new와 같이 게시일이 한국시간 오늘인 진행 중 공고이며,
+    게시일이 없을 때만 최초 발견일을 본다. 예전에 게시된 공고가 이번 수집에서
+    처음 보여도 알리지 않는다.
+    """
     if first_run:
         return []
     seen_ids = {str(x) for x in (prev_ids or []) if x}
@@ -58,6 +64,8 @@ def detect_new_bids(current, prev_ids, prev_notices, first_run=False):
         if not rid or rid in seen_ids or key in prev_keys or key in used:
             continue
         if (rec.get("life") or "active") in DROPPED:
+            continue
+        if not rec.get("is_new"):
             continue
         used.add(key)
         out.append(rec)

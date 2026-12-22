@@ -20,6 +20,7 @@ def bid(**kw):
         "notice_no": "R26BK1-000",
         "prespec": False,
         "life": "active",
+        "is_new": True,
     }
     row.update(kw)
     return row
@@ -66,6 +67,49 @@ class DetectNewBidsTest(unittest.TestCase):
         current = [bid(id="spec-R26BD9", source="나라장터", title="사전규격 서버", base_no="R26BD9", prespec=True)]
         found = notify.detect_new_bids(current, ["g2b-R26BK1-000"], [bid()], first_run=False)
         self.assertEqual([r["id"] for r in found], ["spec-R26BD9"])
+
+    def test_newly_discovered_older_posted_is_not_alerted(self):
+        current = [
+            bid(),
+            bid(
+                id="nia-old", source="NIA", title="지난주 클라우드", base_no="nia-old",
+                notice_no="", posted="2026-12-16", is_new=False,
+            ),
+        ]
+        found = notify.detect_new_bids(current, ["g2b-R26BK1-000"], [bid()], first_run=False)
+        self.assertEqual(found, [])
+
+    def test_newly_discovered_is_new_is_alerted(self):
+        current = [
+            bid(),
+            bid(
+                id="nia-today", source="NIA", title="오늘 클라우드", base_no="nia-today",
+                notice_no="", posted="2026-12-22", is_new=True,
+            ),
+        ]
+        found = notify.detect_new_bids(current, ["g2b-R26BK1-000"], [bid()], first_run=False)
+        self.assertEqual([r["id"] for r in found], ["nia-today"])
+
+    def test_already_seen_is_new_is_not_realerted(self):
+        today = bid(id="nia-today", source="NIA", title="오늘 클라우드", base_no="nia-today", notice_no="", is_new=True)
+        current = [bid(), today]
+        found = notify.detect_new_bids(
+            current, ["g2b-R26BK1-000", "nia-today"], current, first_run=False,
+        )
+        self.assertEqual(found, [])
+
+    def test_pending_file_keeps_only_is_new_discoveries(self):
+        current = [
+            bid(),
+            bid(id="old-new", source="NIA", title="예전 게시", base_no="old-new", notice_no="", is_new=False),
+            bid(id="today-new", source="IITP", title="오늘 게시", base_no="today-new", notice_no="", is_new=True),
+        ]
+        found = notify.detect_new_bids(current, ["g2b-R26BK1-000"], [bid()], first_run=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "pending_kakao.json")
+            notify.write_pending(found, updated="2026-12-22 10:35", path=path)
+            pending = notify.load_pending(path)
+        self.assertEqual([r["id"] for r in pending.get("bids") or []], ["today-new"])
 
 
 class FormatMessageTest(unittest.TestCase):

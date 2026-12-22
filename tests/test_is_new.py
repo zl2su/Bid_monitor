@@ -1,4 +1,4 @@
-"""게시일(KST) 기준 신규 표시와, 카카오 알림은 새로 발견한 공고만 한 번 가는지 확인한다."""
+"""게시일(KST) 기준 신규 표시와, 카카오 알림은 화면 신규이면서 새로 발견한 공고만 한 번 가는지 확인한다."""
 import os
 import sys
 import unittest
@@ -88,7 +88,7 @@ class PostedDateNewTest(unittest.TestCase):
         self.assertEqual(by_id["spec-R26BD00316591"]["first_seen"], day)
         self.assertFalse(by_id["bid-old"]["is_new"])
         self.assertEqual(run.summary_counts(rows)["new"], 0)
-        self.assertEqual([r["id"] for r in pending], ["spec-R26BD00316591"])
+        self.assertEqual(pending, [])
         self.assertEqual(seen_out["first_seen"]["spec-R26BD00316591"], day)
 
     def test_today_posted_notices_match_named_examples(self):
@@ -186,7 +186,7 @@ class PostedDateNewTest(unittest.TestCase):
         self.assertEqual(run.summary_counts(rows)["new"], 1)
         self.assertEqual([r["id"] for r in pending], ["bid-live"])
 
-    def test_kakao_notifies_once_for_newly_discovered_older_posted_notice(self):
+    def test_kakao_skips_newly_discovered_older_posted_notice(self):
         day = "2026-12-21"
         baseline = notice(id="bid-old", posted="2026-12-15")
         delayed = notice(
@@ -197,6 +197,10 @@ class PostedDateNewTest(unittest.TestCase):
             id="d2b-DSS0033-1", source="국방전자조달", title="주전산기 국방VDI",
             base_no="DSS0033", notice_no="DSS0033", posted="2026-12-18",
         )
+        today_posted = notice(
+            id="nia-today", source="NIA", title="오늘 클라우드 전환",
+            base_no="NIA-TODAY", notice_no="NIA-TODAY", posted="2026-12-21 09:10",
+        )
 
         rows, seen, pending = simulate_run([baseline], {"ids": []}, day)
         self.assertEqual(pending, [])
@@ -206,20 +210,24 @@ class PostedDateNewTest(unittest.TestCase):
         )
         by_id = {r["id"]: r for r in rows}
         self.assertFalse(by_id["spec-R26BD00318219"]["is_new"])
-        self.assertEqual([r["id"] for r in pending], ["spec-R26BD00318219"])
+        self.assertEqual(pending, [])
 
         rows, seen, pending = simulate_run(
-            [baseline, delayed, later], seen, day, prev_notices=rows, prev_updated=day + " 18:26",
+            [baseline, delayed, later, today_posted], seen, day,
+            prev_notices=rows, prev_updated=day + " 18:26",
         )
         by_id = {r["id"]: r for r in rows}
         self.assertFalse(by_id["spec-R26BD00318219"]["is_new"])
         self.assertFalse(by_id["d2b-DSS0033-1"]["is_new"])
-        self.assertEqual([r["id"] for r in pending], ["d2b-DSS0033-1"])
-        self.assertNotIn("spec-R26BD00318219", [r["id"] for r in pending])
+        self.assertTrue(by_id["nia-today"]["is_new"])
+        self.assertEqual([r["id"] for r in pending], ["nia-today"])
 
         rows, seen, pending = simulate_run(
-            [baseline, delayed, later], seen, day, prev_notices=rows, prev_updated=day + " 18:40",
+            [baseline, delayed, later, today_posted], seen, day,
+            prev_notices=rows, prev_updated=day + " 18:40",
         )
+        by_id = {r["id"]: r for r in rows}
+        self.assertTrue(by_id["nia-today"]["is_new"])
         self.assertEqual(pending, [])
 
     def test_posted_today_stays_new_on_later_run_same_day(self):

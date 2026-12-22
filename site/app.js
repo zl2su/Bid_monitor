@@ -588,9 +588,13 @@
     const name = source.source;
     if (name === "방위사업청" || name === "군수사" || name === "국방부") return "국방전자조달로 수집";
     if (name === "국기연") return "자체 게시판 없음(나라장터·국방전자조달)";
-    if ((name === "조달청 서울" || name === "ADD" || name === "기품원") && keyDown) return "나라장터 입찰공고는 키 승인 후 반영";
+    if ((name === "조달청 서울" || name === "기품원") && keyDown) return "나라장터 입찰공고는 키 승인 후 반영";
     if (name === "조달청 서울") return "서울지방조달청 공고는 나라장터로 수집";
-    if (name === "ADD" || name === "기품원") return "나라장터·국방전자조달로 수집";
+    if (name === "ADD") {
+      const board = source.status === "국내 대기" || domestic.length ? (domestic[0] || "공모 게시판 국내 수집 대기") : (note.indexOf("게시판 확인") !== -1 ? "공모 게시판 정상" : "공모 게시판");
+      return board + " · 입찰은 나라장터·국방전자조달";
+    }
+    if (name === "기품원") return "나라장터·국방전자조달로 수집";
     function withDomestic(base) {
       const extra = domestic.filter((part) => base.indexOf(part) === -1);
       return extra.concat([base]).filter(Boolean).join(" · ");
@@ -599,7 +603,7 @@
     if (name === "나라장터") return withDomestic("나라장터 정상");
     if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
     let base;
-    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT") {
+    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT" || name === "ICMTC") {
       base = source.status === "국내 대기" ? (domestic[0] || "국내 수집 대기") : (source.status === "ok" ? "게시판 정상" : "게시판 접속 실패");
     } else {
       base = source.status === "ok" ? "정상" : "오류";

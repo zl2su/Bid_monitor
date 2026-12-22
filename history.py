@@ -64,6 +64,10 @@ def notice_track(rec):
         return "api:사전규격"
     if rec.get("source") == "IITP":
         return "site:IITP"
+    if rec.get("source") == "ADD":
+        return "site:ADD"
+    if rec.get("source") == "ICMTC":
+        return "site:ICMTC"
     return ""
 
 def hold_tracks(history, notices, tracks):

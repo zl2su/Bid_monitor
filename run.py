@@ -15,6 +15,7 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
   data/pending_kakao.json  이번 수집에서 새로 생긴 공고(알림용, 커밋하지 않음)
   site/data.json           정적 페이지가 읽는 같은 결과
 """
+import html as htmlmod
 import json, os, re, sys, time, subprocess, concurrent.futures as cf
 import history as life
 import notify as kakao
@@ -42,6 +43,9 @@ KEY_WAIT = "API 키 대기"
 DOMESTIC = "국내 대기"
 KR_SITE = "IITP"
 KR_API = "api:사전규격"
+# 해외 호스티드 러너에서 막히거나, 막힐 수 있어 국내 러너가 보충하는 게시판.
+KR_BOARDS = ("IITP", "IITP_사업공고", "ADD", "ICMTC")
+DUAL_SOURCES = {"ADD", "ICMTC"}
 
 def load(p, d):
     try:
@@ -289,7 +293,7 @@ def redact(msg):
 DETAIL_CACHE = load("detail_cache.json", {})
 
 # ---------- helpers ----------
-def clean(s): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s or "").replace("&nbsp;", " ").replace("&amp;", "&")).strip()
+def clean(s): return re.sub(r"\s+", " ", htmlmod.unescape(re.sub(r"<[^>]+>", " ", s or "")).replace("\xa0", " ")).strip()
 
 def text_of(html):
     html = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", html)
@@ -352,7 +356,7 @@ def kind_of(title, busi=""):
     t = title
     nt = "본공고"
     if re.search(r"사전\s*규격", t): nt = "사전규격"
-    elif "재공고" in t: nt = "재공고"
+    elif "재공고" in t or "재공모" in t: nt = "재공고"
     elif re.search(r"정정|변경", t): nt = "정정공고"
     elif "긴급" in t: nt = "긴급공고"
     b = busi
@@ -371,6 +375,16 @@ def ict_match(title):
     up = title.upper()
     return any(k.upper() in up for k in CFG["ict_keywords"])
 def excluded(title): return any(k in title for k in CFG["exclude_keywords"])
+
+def ict_notice(title, body=""):
+    """제목 또는 공고 본문에 ICT 키워드가 있으면 True. 사이트 메뉴·바닥글은 보지 않는다."""
+    return ict_match(title or "") or ict_match(body or "")
+
+def dual_title_key(title):
+    """ADD와 민군협력진흥원에 같이 올라온 같은 공모를 한 건으로 보기 위한 제목 키."""
+    t = norm(title)
+    t = t.replace("재공모", "").replace("재공고", "")
+    return t
 
 def tag_agency(*names):
     s = " ".join(n for n in names if n)
@@ -699,6 +713,258 @@ def src_iitp_iris():
     return [("IITP", "기관 사이트", t, IRIS_VIEW + rid, "정보통신기획평가원", st, "iitp-iris-" + rid,
              {"deadline": en, "amount": "", "notice_no": rid, "contract": "", "limits": [], "demand": ""}) for rid, t, st, en in rows if en]
 
+ADD_LIST = "https://www.add.re.kr/kps/publicNtis/ntisList?menuId=MENU02201"
+ADD_VIEW = "https://www.add.re.kr/kps/publicNtis/ntisView?noticeId={notice}&titleId={title}&menuId=MENU02201"
+ICMTC_LIST = "https://www.icmtc.re.kr/board?menuId=MENU00333"
+ICMTC_VIEW = "https://www.icmtc.re.kr/board/view?linkId={link}&menuId=MENU00333"
+
+def add_deadline(date_s, time_s=""):
+    day = parse_dt(date_s)
+    if not day:
+        return ""
+    clock = re.sub(r"\s+", "", time_s or "")
+    m = re.match(r"(\d{1,2}):(\d{2})", clock)
+    if m and int(m.group(1)) < 24:
+        return f"{day[:10]} {int(m.group(1)):02d}:{m.group(2)}"
+    return day[:10]
+
+def range_deadline(text):
+    """'~ 2027년 1월 28일 12:00까지'처럼 기간의 끝 시각을 마감으로 읽는다."""
+    found = find_deadline(text or "")
+    if found:
+        return found
+    last = ""
+    for m in re.finditer(r"~\s*([^~]{0,40}?)(?:까지|$)", text or ""):
+        d = parse_dt(m.group(1))
+        if d:
+            last = d
+    if last:
+        return last
+    m = re.search(r"(20\d\d\s*[./\-년]\s*\d{1,2}\s*[./\-월]\s*\d{1,2}.*?)\s*까지", text or "")
+    return parse_dt(m.group(1)) if m else ""
+
+def parse_add_list(html):
+    """ADD 공모안내 목록에서 (공고번호, titleId, 제목, 공고일, 접수마감일)을 뽑는다."""
+    rows, seen = [], set()
+    for tr in re.findall(r"<tr>(.*?)</tr>", html or "", re.S):
+        tds = re.findall(r"<td\b[^>]*>(.*?)</td>", tr, re.S)
+        if len(tds) < 5:
+            continue
+        notice = clean(tds[0])
+        if not re.fullmatch(r"\d{5,6}", notice) or notice in seen:
+            continue
+        link = tds[1]
+        title_m = re.search(r'title="([^"]+)"', link) or re.search(r"<a\b[^>]*>(.*?)</a>", link, re.S)
+        title = clean(title_m.group(1) if title_m else link)
+        tid = re.search(r"titleId=(\d+)", link)
+        if not (title and tid):
+            continue
+        seen.add(notice)
+        rows.append({
+            "notice_no": notice,
+            "title_id": tid.group(1),
+            "title": title,
+            "posted": parse_dt(clean(tds[2])),
+            "deadline": parse_dt(clean(tds[4])),
+            "url": ADD_VIEW.format(notice=notice, title=tid.group(1)),
+        })
+    return rows
+
+def parse_add_detail(html):
+    """ADD 공모 상세에서 공고기관·마감 시각·본문을 읽는다. 본문은 표 안 공고 글만 본다."""
+    def field(name):
+        m = re.search(rf"{re.escape(name)}</th>\s*<td\b[^>]*>\s*(.*?)</td>", html or "", re.S)
+        return clean(m.group(1)) if m else ""
+    body_m = re.search(r'<td colspan="4">(.*?)</td>', html or "", re.S)
+    body = text_of(body_m.group(1) if body_m else "")
+    notice = field("공고번호")
+    posted = parse_dt(field("공고일"))
+    deadline = add_deadline(field("접수마감일"), field("접수마감시간")) or range_deadline(body)
+    return {
+        "notice_no": notice,
+        "title": field("공고명"),
+        "agency": field("공고기관") or "국방과학연구소",
+        "demand": field("부처명"),
+        "posted": posted,
+        "deadline": deadline,
+        "amount": find_amount(body),
+        "body": body,
+    }
+
+def parse_icmtc_list(html):
+    """민군협력진흥원 공지사항 목록에서 (linkId, 제목, 등록일)을 뽑는다."""
+    rows, seen = [], set()
+    for tr in re.findall(r"<tr>(.*?)</tr>", html or "", re.S):
+        m = re.search(r'href="([^"]*linkId=(\d+)[^"]*)"', tr)
+        if not m:
+            continue
+        link_id = m.group(2)
+        if link_id in seen:
+            continue
+        title_m = re.search(r'title="([^"]+)"', tr) or re.search(r"<a\b[^>]*>(.*?)</a>", tr, re.S)
+        title = clean(title_m.group(1) if title_m else "")
+        posted = ""
+        dm = re.search(r"(20\d\d-\d\d-\d\d)", tr)
+        if dm:
+            posted = dm.group(1)
+        if not title:
+            continue
+        seen.add(link_id)
+        href = htmlmod.unescape(m.group(1))
+        url = href if href.startswith("http") else "https://www.icmtc.re.kr" + (href if href.startswith("/") else "/" + href)
+        rows.append({
+            "link_id": link_id,
+            "title": title,
+            "posted": posted,
+            "url": ICMTC_VIEW.format(link=link_id),
+        })
+    return rows
+
+def parse_icmtc_detail(html):
+    """민군협력진흥원 공지 상세에서 작성일·본문·마감을 읽는다."""
+    title_m = re.search(r'<th\b[^>]*class="text-left"[^>]*>(.*?)</th>', html or "", re.S)
+    posted_m = re.search(r"작성일</strong>\s*([0-9.\-]+)", html or "")
+    body_m = re.search(r'class="view-contents"(.*?)</div>', html or "", re.S)
+    body = text_of(body_m.group(1) if body_m else "")
+    notice = ""
+    nm = re.search(r"공고번호\s*[:：]\s*([A-Za-z0-9제\-]+(?:\s*호)?)", body)
+    if nm:
+        notice = clean(nm.group(1))
+    return {
+        "title": clean(title_m.group(1) if title_m else ""),
+        "posted": parse_dt(posted_m.group(1) if posted_m else ""),
+        "deadline": range_deadline(body),
+        "amount": find_amount(body),
+        "notice_no": notice,
+        "body": body,
+        "agency": "민군협력진흥원",
+        "demand": "민군협력진흥원",
+    }
+
+def _cached_detail(key, loader):
+    cached = DETAIL_CACHE.get(key)
+    if isinstance(cached, dict) and cached.get("body") and "err" not in cached:
+        return cached
+    info = loader()
+    DETAIL_CACHE[key] = info
+    return info
+
+def src_add():
+    out = []
+    seen = set()
+    for page in range(1, 6):
+        html = get(f"{ADD_LIST}&pageNum={page}&rowCnt=10").text
+        rows = parse_add_list(html)
+        if not rows:
+            break
+        fresh = [r for r in rows if r["notice_no"] not in seen]
+        if not fresh:
+            break
+        for row in fresh:
+            seen.add(row["notice_no"])
+            if excluded(row["title"]):
+                continue
+            if row.get("deadline") and not life.still_open(row["deadline"], NOW_STR):
+                continue
+            try:
+                info = _cached_detail("add-" + row["notice_no"], lambda u=row["url"]: parse_add_detail(get(u).text))
+            except Exception:
+                info = {"title": row["title"], "body": "", "deadline": row.get("deadline") or "",
+                        "posted": row.get("posted") or "", "agency": "국방과학연구소",
+                        "notice_no": row["notice_no"], "amount": "", "demand": ""}
+            title = info.get("title") or row["title"]
+            deadline = info.get("deadline") or row.get("deadline") or ""
+            if deadline and not life.still_open(deadline, NOW_STR):
+                continue
+            posted = info.get("posted") or row.get("posted") or ""
+            out.append((
+                "ADD", "기관 사이트", title, row["url"], info.get("agency") or "국방과학연구소", posted,
+                "add-" + row["notice_no"],
+                {"deadline": deadline, "amount": info.get("amount") or "", "notice_no": info.get("notice_no") or row["notice_no"],
+                 "contract": "", "limits": [], "demand": info.get("demand") or "", "body": info.get("body") or ""},
+            ))
+        if len(rows) < 10:
+            break
+    return out
+
+def src_icmtc():
+    out = []
+    seen = set()
+    for page in range(1, 6):
+        html = get(f"{ICMTC_LIST}&pageNum={page}&rowCnt=10").text
+        rows = parse_icmtc_list(html)
+        if not rows:
+            break
+        fresh = [r for r in rows if r["link_id"] not in seen]
+        if not fresh:
+            break
+        oldest_recent = False
+        for row in fresh:
+            seen.add(row["link_id"])
+            if recent(row.get("posted")):
+                oldest_recent = True
+            if excluded(row["title"]):
+                continue
+            try:
+                info = _cached_detail("icmtc-" + row["link_id"], lambda u=row["url"]: parse_icmtc_detail(get(u).text))
+            except Exception:
+                info = {"title": row["title"], "body": "", "deadline": "", "posted": row.get("posted") or "",
+                        "notice_no": row["link_id"], "amount": ""}
+            title = info.get("title") or row["title"]
+            deadline = info.get("deadline") or ""
+            posted = info.get("posted") or row.get("posted") or ""
+            if deadline:
+                if not life.still_open(deadline, NOW_STR):
+                    continue
+            elif posted and not recent(posted):
+                continue
+            out.append((
+                "ICMTC", "기관 사이트", title, row["url"], "민군협력진흥원", posted,
+                "icmtc-" + row["link_id"],
+                {"deadline": deadline, "amount": info.get("amount") or "", "notice_no": row["link_id"],
+                 "contract": "", "limits": [], "demand": "민군협력진흥원", "body": info.get("body") or ""},
+            ))
+        if not oldest_recent or len(rows) < 10:
+            break
+    return out
+
+def merge_dual_records(recs, prev_notices=None):
+    """ADD와 ICMTC에 같은 공모가 있으면 한 건만 남긴다. ADD 원문을 우선한다."""
+    prev_dual = {}
+    for rec in prev_notices or []:
+        if rec.get("source") in DUAL_SOURCES and rec.get("title"):
+            prev_dual.setdefault(dual_title_key(rec["title"]), rec)
+    kept, dual = [], {}
+    for rec in recs or []:
+        if rec.get("source") not in DUAL_SOURCES:
+            kept.append(rec)
+            continue
+        key = dual_title_key(rec.get("title") or "")
+        prev = prev_dual.get(key)
+        if prev and prev.get("source") != rec.get("source") and rec.get("source") != "ADD":
+            continue
+        old = dual.get(key)
+        if old is None:
+            dual[key] = rec
+            continue
+        prefer, other = (rec, old) if rec.get("source") == "ADD" else (old, rec)
+        if not prefer.get("deadline") and other.get("deadline"):
+            prefer["deadline"] = other["deadline"]
+        if (prefer.get("amount") in ("", "미기재")) and other.get("amount") not in ("", "미기재", None):
+            prefer["amount"] = other["amount"]
+        dual[key] = prefer
+    return kept + list(dual.values())
+
+def drop_dual_display(notices):
+    """이력에 ADD와 ICMTC가 같이 남아 있으면 ADD 행만 보여 준다."""
+    add_keys = {dual_title_key(n.get("title") or "") for n in notices or [] if n.get("source") == "ADD"}
+    out = []
+    for rec in notices or []:
+        if rec.get("source") == "ICMTC" and dual_title_key(rec.get("title") or "") in add_keys:
+            continue
+        out.append(rec)
+    return out
+
 def iitp_detail_text(seq):
     def fn():
         s, h = iitp_session()
@@ -879,11 +1145,12 @@ def src_d2b():
     return out
 
 # ---------- 실행 ----------
-SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp, "IITP_사업공고": src_iitp_iris}
+SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp, "IITP_사업공고": src_iitp_iris,
+        "ADD": src_add, "ICMTC": src_icmtc}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
-PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/", "ADD": "https://www.add.re.kr/",
+PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}
-ORDER = ["방위사업청", "국방부", "국방전자조달", "조달청 서울", "나라장터", "ADD", "군수사", "국기연", "기품원", "IITP", "NIA", "NIPA", "KEIT"]
+ORDER = ["방위사업청", "국방부", "국방전자조달", "조달청 서울", "나라장터", "ADD", "ICMTC", "군수사", "국기연", "기품원", "IITP", "NIA", "NIPA", "KEIT"]
 
 def key_waiting(x):
     # 'API 키 오류'(키는 있으나 거절)와 구분한다. 없는 키만 'API 키 필요'로 올라온다.
@@ -933,7 +1200,8 @@ def sort_key(r):
 def main(kr_only=False):
     prev = load_prev_site()
     if kr_only:
-        jobs = {"site:" + KR_SITE: src_iitp, "site:IITP_사업공고": src_iitp_iris, KR_API: src_prespec}
+        jobs = {"site:" + KR_SITE: src_iitp, "site:IITP_사업공고": src_iitp_iris, KR_API: src_prespec,
+                "site:ADD": src_add, "site:ICMTC": src_icmtc}
     else:
         jobs = {"site:" + k: v for k, v in SITE.items()}
         jobs["api:나라장터"] = src_g2b; jobs["api:국방전자조달"] = src_d2b; jobs[KR_API] = src_prespec
@@ -959,6 +1227,9 @@ def main(kr_only=False):
         st, val = packed[0], packed[1]
         def wanted(v):
             if excluded(v[2]): return False
+            if name in ("ADD", "ICMTC"):
+                info = v[7] if len(v) > 7 else {}
+                return ict_notice(v[2], info.get("body") or "") and life.still_open(info.get("deadline"), NOW_STR)
             if len(v) > 7:  # IITP 사업공고: IITP가 내는 공고라 ICT 키워드는 따지지 않고, 마감 전인 것만 담는다
                 return life.still_open(v[7].get("deadline"), NOW_STR)
             return ict_match(v[2]) and recent(v[5])
@@ -968,7 +1239,8 @@ def main(kr_only=False):
             key = rid
             if len(v) > 7: info = v[7]
             else: info = detail(key, iitp_detail_text(rid.split("-")[1]) if src == "IITP" else url)
-            row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title, "사업공고" if len(v) > 7 else ""), rid,
+            busi = "사업공고" if len(v) > 7 else ""
+            row = rec(src, via, title, url, agency, info.get("amount"), info.get("deadline"), posted, kind_of(title, busi), rid,
                       info.get("notice_no") or "", info.get("contract") or "", info.get("limits") or [], info.get("demand") or "")
             base, odr = life.split_no(row.get("notice_no") or "")
             row.update(track="site:" + name, base_no=base or rid, ord=odr, spec_ref="", ref_no="", bid_refs=[],
@@ -1010,7 +1282,7 @@ def main(kr_only=False):
                 o["id"] = r.get("id") or o.get("id")
             continue
         merged[k] = dict(r)
-    recs = list(merged.values())
+    recs = merge_dual_records(list(merged.values()), prev.get("notices") or [])
 
     ok_tracks = set()
     for name in SITE:
@@ -1022,10 +1294,9 @@ def main(kr_only=False):
     # 해외 망에서 막힌 출처는 성공으로 세지 않는다. 빠진 공고를 삭제·취소로 보지 않기 위해서다.
     blocked = set()
     # 조회 자체가 실패하면(해외 차단이든 키 오류든) 지난 공고를 삭제 판정에 넣지 않는다.
-    if results.get("site:" + KR_SITE, ("error",))[0] != "ok":
-        blocked.add("site:" + KR_SITE)
-    if results.get("site:IITP_사업공고", ("error",))[0] != "ok":
-        blocked.add("site:IITP_사업공고")
+    for board in KR_BOARDS:
+        if results.get("site:" + board, ("error",))[0] != "ok":
+            blocked.add("site:" + board)
     if results.get(KR_API, ("error",))[0] != "ok":
         blocked.add(KR_API)
     ok_tracks -= blocked
@@ -1036,7 +1307,7 @@ def main(kr_only=False):
     life.prune_expired(hist, NOW_STR)
     for k in [k for k, it in hist.get("items", {}).items() if excluded((it.get("latest") or {}).get("title") or "")]:
         del hist["items"][k]  # 제외 단어(예: 선정 결과)가 새로 생기면 이미 쌓인 공고도 함께 뺀다
-    keep = life.display_notices(hist, NOW_STR)
+    keep = drop_dual_display(life.display_notices(hist, NOW_STR))
 
     seen = load("seen.json", {"ids": []}); seen_ids = set(seen.get("ids", []))
     first_run = not seen_ids
@@ -1062,7 +1333,9 @@ def main(kr_only=False):
     keep.sort(key=sort_key)
     stamp_history_first_seen(hist, first_seen)
     save("history.json", hist)
-    kakao.write_pending(kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run), NOW_STR, kr_only)
+    pending = kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run)
+    pending = merge_dual_records(pending, prev_notices)
+    kakao.write_pending(pending, NOW_STR, kr_only)
     seen_out = {
         "ids": sorted(seen_ids | {r["id"] for r in keep}),
         "first_seen": dict(sorted(first_seen.items())),
@@ -1080,6 +1353,8 @@ def main(kr_only=False):
     api_d = results.get("api:국방전자조달", ("skip", ""))
     api_p = results.get(KR_API, ("skip", ""))
     iitp_wait = overseas_block(results.get("site:" + KR_SITE))
+    add_wait = overseas_block(results.get("site:ADD"))
+    icmtc_wait = overseas_block(results.get("site:ICMTC"))
     prespec_wait = overseas_block(api_p)
     prev_by = {row.get("source"): row for row in (prev.get("sources") or [])}
     wait_note = domestic_wait_note(prev.get("updated") or "")
@@ -1089,12 +1364,15 @@ def main(kr_only=False):
     EXTRA = {"국기연": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시)",
              "군수사": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류",
              "조달청 서울": "나라장터 공고기관 '서울지방조달청'으로 분류",
-             "국방부": "국방부 직할 부대·기관 공고를 기관명으로 분류"}
+             "국방부": "국방부 직할 부대·기관 공고를 기관명으로 분류",
+             "ADD": "제안서 공모는 국방과학연구소 공모안내에서 수집",
+             "ICMTC": "민군협력진흥원 공지사항(사업공고)에서 수집"}
+    kr_refresh = {KR_SITE, "ADD", "ICMTC"}
     per = []
     for s in ORDER:
         n = sum(1 for r in keep if r["source"] == s and not r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
         n_pre = sum(1 for r in keep if r["source"] == s and r.get("prespec") and r.get("life") not in ("cancelled", "removed"))
-        if kr_only and s != KR_SITE:
+        if kr_only and s not in kr_refresh:
             old = prev_by.get(s) or {}
             note = old.get("note") or ""
             if s == "나라장터":
@@ -1106,7 +1384,12 @@ def main(kr_only=False):
         if s == KR_SITE and iitp_wait:
             per.append({"source": s, "status": DOMESTIC, "count": n, "prespec": n_pre, "note": wait_note})
             continue
+        if s == "ICMTC" and icmtc_wait:
+            per.append({"source": s, "status": DOMESTIC, "count": n, "prespec": n_pre, "note": wait_note})
+            continue
         notes, site_ok = [], False
+        if s == "ADD" and add_wait:
+            notes.append(wait_note)
         if s in SITE and results.get("site:" + s):
             x = results["site:" + s]
             if x[0] == "ok":

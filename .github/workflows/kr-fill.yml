@@ -89,13 +89,14 @@ jobs:
           done
           exit 1
 
-      - name: 카카오톡 신규 공고 알림
+      - name: 신규 공고 알림
         if: steps.save_state.outcome == 'success'
         continue-on-error: true
         env:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
           KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
+          GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}
         run: |
           "$PY" notify.py
 

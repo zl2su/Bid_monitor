@@ -1378,6 +1378,44 @@
       "spec_key": "",
       "bid_key": "",
       "rebid_key": "IITP|iitp-4622"
+    },
+    "국방전자조달|SFC0198": {
+      "key": "국방전자조달|SFC0198",
+      "track": "api:국방전자조달",
+      "status": "active",
+      "miss": 0,
+      "last_seen": "2026-12-22",
+      "first_seen": "2026-12-22",
+      "removed_on": "",
+      "changes": [],
+      "ord": 1,
+      "latest": {
+        "id": "d2b-SFC0198-1",
+        "source": "국방전자조달",
+        "via": "국방전자조달 API",
+        "구분": "본공고 용역",
+        "title": "27-덕-통신전자장비 유지보수 용역",
+        "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=SFC&anmt_divs=A&anmt_numb=SFC0198&rqst_degr=1&dcsn_numb=57537&csrt_numb=57537&rqst_year=2026&bsic_stat=1&anmt_date=20261222&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
+        "agency": "제9691부대",
+        "amount": "1.6억원",
+        "deadline": "2026-12-29 10:00",
+        "posted": "2026-12-22",
+        "notice_no": "SFC0198",
+        "contract": "제한경쟁",
+        "limits": [],
+        "demand": "제9691부대",
+        "prespec": false,
+        "base_no": "SFC0198",
+        "ord": "1",
+        "spec_ref": "",
+        "ref_no": "",
+        "bid_refs": [],
+        "rebid": false,
+        "track": "api:국방전자조달"
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     }
   }
 }

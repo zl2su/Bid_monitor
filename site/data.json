@@ -1,109 +1,109 @@
 {
-  "updated": "2026-12-22 17:40",
+  "updated": "2026-12-22 18:08",
   "updated_tz": "KST",
   "first_run": false,
-  "total": 23,
+  "total": 24,
   "prespec": 12,
-  "new": 3,
+  "new": 4,
   "closing_soon": 16,
   "sources": [
     {
       "source": "방위사업청",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 1,
       "prespec": 0,
-      "note": "API 키 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "국방부",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 3,
       "prespec": 1,
-      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · API 키 대기 · 사전규격 1건"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 API 정상 · 국방전자조달 API 정상 · 사전규격 1건"
     },
     {
       "source": "국방전자조달",
-      "status": "API 키 대기",
-      "count": 7,
+      "status": "ok",
+      "count": 8,
       "prespec": 0,
-      "note": "API 키 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "조달청 서울",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 8,
-      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · API 키 대기 · 사전규격 8건"
+      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 API 정상 · 사전규격 8건"
     },
     {
       "source": "나라장터",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 2,
-      "note": "API 키 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-22 17:40 · 나라장터 API 정상 · 사전규격 2건"
     },
     {
       "source": "ADD",
-      "status": "error",
+      "status": "ok",
       "count": 2,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-22 17:39 · 기관 사이트 실패: 접속 실패(해외망 차단 추정) · 제안서 공모는 국방과학연구소 공모안내에서 수집 · API 키 대기"
+      "note": "기관 사이트 게시판 확인 (최근 6건 중 ICT 2건) · 제안서 공모는 국방과학연구소 공모안내에서 수집 · 나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "ICMTC",
       "status": "국내 대기",
       "count": 0,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-22 17:39"
+      "note": "국내 수집 대기, 마지막 확인 12-22 17:40"
     },
     {
       "source": "군수사",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · API 키 대기"
+      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 API 정상"
     },
     {
       "source": "국기연",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · API 키 대기"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "기품원",
-      "status": "API 키 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "API 키 대기"
+      "note": "나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "IITP",
       "status": "국내 대기",
       "count": 9,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-22 17:39"
+      "note": "국내 수집 대기, 마지막 확인 12-22 17:40"
     },
     {
       "source": "NIA",
       "status": "ok",
       "count": 1,
       "prespec": 1,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · API 키 대기 · 사전규격 1건"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 9건) · 나라장터 API 정상 · 사전규격 1건"
     },
     {
       "source": "NIPA",
       "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · API 키 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 API 정상"
     },
     {
       "source": "KEIT",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 실패: 접속 실패(해외망 차단 추정) · API 키 대기"
+      "note": "기관 사이트 실패: 접속 실패(해외망 차단 추정) · 나라장터 API 정상"
     }
   ],
   "notices": [
@@ -881,6 +881,43 @@
       "rebid_url": "",
       "rebid_title": "",
       "is_new": false,
+      "closing_soon": false
+    },
+    {
+      "id": "d2b-SFC0198-1",
+      "source": "국방전자조달",
+      "via": "국방전자조달 API",
+      "구분": "본공고 용역",
+      "title": "27-덕-통신전자장비 유지보수 용역",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=SFC&anmt_divs=A&anmt_numb=SFC0198&rqst_degr=1&dcsn_numb=57537&csrt_numb=57537&rqst_year=2026&bsic_stat=1&anmt_date=20261222&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
+      "agency": "제9691부대",
+      "amount": "1.6억원",
+      "deadline": "2026-12-29 10:00",
+      "posted": "2026-12-22",
+      "notice_no": "SFC0198",
+      "contract": "제한경쟁",
+      "limits": [],
+      "demand": "제9691부대",
+      "prespec": false,
+      "base_no": "SFC0198",
+      "ord": "1",
+      "spec_ref": "",
+      "ref_no": "",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:국방전자조달",
+      "life": "active",
+      "changes": [],
+      "removed_on": "",
+      "last_seen": "2026-12-22",
+      "first_seen": "2026-12-22",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": true,
       "closing_soon": false
     },
     {

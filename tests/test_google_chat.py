@@ -64,7 +64,8 @@ class FormatGoogleChatMessageTest(unittest.TestCase):
         self.assertIn("https://www.nia.or.kr/bid/1", text)
         self.assertIn("• [IITP] AI 바우처 지원", text)
         self.assertNotIn("마감: \n", text)
-        self.assertTrue(text.endswith(notify.SITE_URL))
+        self.assertIn(f"전체 공고 목록 보기: {notify.SITE_URL}", text)
+        self.assertTrue(text.endswith(f"전체 공고 목록 보기: {notify.SITE_URL}"))
         self.assertLessEqual(len(text), notify.GOOGLE_CHAT_TEXT_LIMIT)
         self.assertNotIn("외 ", text)
 
@@ -78,8 +79,26 @@ class FormatGoogleChatMessageTest(unittest.TestCase):
             "\n"
             "• [NIA] 짧은 제목\n"
             "\n"
-            f"{notify.SITE_URL}",
+            f"전체 공고 목록 보기: {notify.SITE_URL}",
         )
+
+    def test_empty_site_url_omits_label_and_url(self):
+        original = notify.SITE_URL
+        try:
+            for empty in ("", "   ", None):
+                notify.SITE_URL = empty
+                text = notify.format_google_chat_message([
+                    bid(source="NIA", title="짧은 제목", deadline="", url=""),
+                ])
+                self.assertEqual(
+                    text,
+                    "[입찰공고 모니터] 신규 공고 1건\n"
+                    "\n"
+                    "• [NIA] 짧은 제목",
+                )
+                self.assertNotIn("전체 공고 목록 보기", text)
+        finally:
+            notify.SITE_URL = original
 
     def test_truncates_many_bids_within_limit(self):
         rows = [
@@ -96,7 +115,7 @@ class FormatGoogleChatMessageTest(unittest.TestCase):
         self.assertLessEqual(len(text), notify.GOOGLE_CHAT_TEXT_LIMIT)
         self.assertTrue(text.startswith("[입찰공고 모니터] 신규 공고 80건\n"))
         self.assertIn("외 ", text)
-        self.assertTrue(text.endswith(notify.SITE_URL))
+        self.assertTrue(text.endswith(f"전체 공고 목록 보기: {notify.SITE_URL}"))
         self.assertIn("• [나라장터] ", text)
 
     def test_clips_single_overlong_bid_within_limit(self):
@@ -105,7 +124,7 @@ class FormatGoogleChatMessageTest(unittest.TestCase):
         ])
         self.assertLessEqual(len(text), notify.GOOGLE_CHAT_TEXT_LIMIT)
         self.assertTrue(text.startswith("[입찰공고 모니터] 신규 공고 1건\n"))
-        self.assertTrue(text.endswith(notify.SITE_URL))
+        self.assertTrue(text.endswith(f"전체 공고 목록 보기: {notify.SITE_URL}"))
         self.assertIn("…", text)
 
 
@@ -212,7 +231,7 @@ class GoogleChatSendTest(unittest.TestCase):
         self.assertIn("• [NIA] 오늘 클라우드", text)
         self.assertIn("마감: 2026-12-23 18:00", text)
         self.assertIn("https://www.nia.or.kr/bid/today", text)
-        self.assertIn(notify.SITE_URL, text)
+        self.assertIn(f"전체 공고 목록 보기: {notify.SITE_URL}", text)
         joined = "\n".join(logs)
         self.assertIn("전송 완료", joined)
         self.assertNotIn(WEBHOOK, joined)

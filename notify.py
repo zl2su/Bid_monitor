@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""수집이 끝난 뒤 화면 신규(is_new)이면서 새로 발견한 공고를 카카오톡 '나에게 보내기'로 알립니다.
+"""수집이 끝난 뒤 화면 신규(is_new)이면서 새로 발견한 공고를 카카오톡과 Google Chat으로 알립니다.
 
 run.py 가 이전 seen.json · 직전 목록과 비교해 data/pending_kakao.json 을 쓰고,
 워크플로는 수집 상태 저장이 성공한 뒤에 이 스크립트를 실행합니다.
-시크릿이 없거나 카카오 API가 실패해도 수집·배포는 계속됩니다.
-키와 토큰은 로그에 남기지 않습니다.
+카카오톡과 Google Chat은 같은 신규 목록을 쓰며, 한쪽 시크릿이 없거나 전송이 실패해도
+다른 쪽 알림과 수집·배포는 계속됩니다. 키·토큰·웹훅 URL은 로그에 남기지 않습니다.
 """
 import json
 import os
@@ -20,6 +20,7 @@ SITE_URL = "https://zl2su.github.io/Bid_monitor/"
 TOKEN_URL = "https://kauth.kakao.com/oauth/token"
 MEMO_URL = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
 TEXT_LIMIT = 200
+GOOGLE_CHAT_TEXT_LIMIT = 4096
 TIMEOUT = 20
 LINK = {"web_url": SITE_URL, "mobile_web_url": SITE_URL}
 BUTTONS = [{"title": "입찰공고 보러가기", "link": dict(LINK)}]
@@ -84,6 +85,8 @@ def pending_payload(bids, updated="", kr_only=False):
             "notice_no": rec.get("notice_no") or "",
             "prespec": bool(rec.get("prespec")),
             "life": rec.get("life") or "active",
+            "deadline": rec.get("deadline") or "",
+            "url": rec.get("url") or "",
         })
     return {"updated": updated, "kr_only": bool(kr_only), "bids": rows}
 
@@ -209,6 +212,122 @@ def kakao_credentials(env=None):
     return key, tokens
 
 
+def deadline_of(rec):
+    return re.sub(r"\s+", " ", str(rec.get("deadline") or "")).strip()
+
+
+def bid_url_of(rec):
+    url = str(rec.get("url") or "").strip()
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+    return ""
+
+
+def google_chat_bid_block(rec):
+    lines = [f"• [{agency_of(rec)}] {title_of(rec)}"]
+    deadline = deadline_of(rec)
+    if deadline:
+        lines.append(f"  마감: {deadline}")
+    url = bid_url_of(rec)
+    if url:
+        lines.append(f"  {url}")
+    return "\n".join(lines)
+
+
+def format_google_chat_message(bids, limit=GOOGLE_CHAT_TEXT_LIMIT):
+    """0건이면 빈 문자열. 공고마다 출처·제목·마감·원문 링크를 적고 4096자를 넘기지 않는다."""
+    bids = list(bids or [])
+    n = len(bids)
+    if n == 0:
+        return ""
+    header = f"[입찰공고 모니터] 신규 공고 {n}건"
+    footer = SITE_URL
+    blocks = [google_chat_bid_block(b) for b in bids]
+
+    def build(shown, omitted):
+        parts = [header, ""]
+        if shown:
+            parts.append("\n\n".join(shown))
+        if omitted:
+            if shown:
+                parts.append("")
+            parts.append(f"외 {omitted}건")
+        parts.extend(["", footer])
+        return "\n".join(parts)
+
+    text = build(blocks, 0)
+    if len(text) <= limit:
+        return text
+
+    shown = []
+    for block in blocks:
+        candidate_shown = shown + [block]
+        omitted = n - len(candidate_shown)
+        candidate = build(candidate_shown, omitted)
+        if len(candidate) <= limit:
+            shown = candidate_shown
+        else:
+            break
+
+    omitted = n - len(shown)
+    if shown:
+        text = build(shown, omitted)
+        if len(text) <= limit:
+            return text
+
+    omitted = max(n - 1, 0)
+    prefix = header + "\n\n"
+    suffix_parts = []
+    if omitted:
+        suffix_parts.extend(["", f"외 {omitted}건"])
+    suffix_parts.extend(["", footer])
+    suffix = "\n".join(suffix_parts)
+    budget = limit - len(prefix) - len(suffix)
+    clipped = clip(blocks[0], budget) if blocks and budget > 0 else ""
+    text = prefix + clipped + suffix
+    return text if len(text) <= limit else clip(text, limit)
+
+
+def parse_google_chat_webhooks(env=None):
+    env = os.environ if env is None else env
+    raw = (env.get("GOOGLE_CHAT_WEBHOOK_URLS") or "").strip()
+    if not raw:
+        raw = (env.get("GOOGLE_CHAT_WEBHOOK_URL") or "").strip()
+    if not raw:
+        return []
+    out, seen = [], set()
+    for part in re.split(r"[,;\n]+", raw):
+        url = part.strip()
+        if url and url not in seen:
+            seen.add(url)
+            out.append(url)
+    return out
+
+
+def _webhook_secret_fragments(value):
+    value = str(value or "").strip()
+    if not value:
+        return []
+    out = [value]
+    for match in re.finditer(r"(?:[?&])(?:key|token)=([^&\s]+)", value, flags=re.I):
+        fragment = match.group(1)
+        if fragment:
+            out.append(fragment)
+    return out
+
+
+def google_chat_secrets(env=None, extra=None):
+    env = os.environ if env is None else env
+    secrets = []
+    for name in ("GOOGLE_CHAT_WEBHOOK_URLS", "GOOGLE_CHAT_WEBHOOK_URL"):
+        secrets.extend(_webhook_secret_fragments(env.get(name)))
+    for url in parse_google_chat_webhooks(env):
+        secrets.extend(_webhook_secret_fragments(url))
+    for item in extra or []:
+        secrets.extend(_webhook_secret_fragments(item))
+    return secrets
+
+
 def redact(msg, env=None, extra=None):
     msg = str(msg or "")
     env = os.environ if env is None else env
@@ -220,12 +339,23 @@ def redact(msg, env=None, extra=None):
     access = (env.get("KAKAO_ACCESS_TOKEN") or "").strip()
     if access:
         secrets.append(access)
+    secrets.extend(google_chat_secrets(env, extra=extra))
     secrets.extend(extra or [])
+    unique = []
+    seen = set()
     for secret in secrets:
-        if secret and len(str(secret)) >= 4:
-            msg = msg.replace(str(secret), "***")
+        text = str(secret or "")
+        if text and text not in seen:
+            seen.add(text)
+            unique.append(text)
+    unique.sort(key=len, reverse=True)
+    for secret in unique:
+        if len(secret) >= 4:
+            msg = msg.replace(secret, "***")
     msg = re.sub(r"(Bearer\s+)\S+", r"\1***", msg, flags=re.I)
     msg = re.sub(r"((?:refresh_token|access_token|client_id)=)[^&\s\"']+", r"\1***", msg, flags=re.I)
+    msg = re.sub(r"https://chat\.googleapis\.com/\S+", "***", msg, flags=re.I)
+    msg = re.sub(r"(?:[?&])?(?:key|token)=[^&\s\"']+", "***", msg, flags=re.I)
     return msg
 
 
@@ -291,6 +421,64 @@ def notify_recipients(text, rest_api_key, refresh_tokens, post=None, log=print):
     return sent
 
 
+def send_google_chat(webhook_url, text, post=None):
+    post = post or requests.post
+    response = post(
+        webhook_url,
+        json={"text": text},
+        headers={"Content-Type": "application/json; charset=UTF-8"},
+        timeout=TIMEOUT,
+    )
+    if response.status_code < 200 or response.status_code >= 300:
+        body = _json_body(response)
+        err = ""
+        error = body.get("error")
+        if isinstance(error, dict):
+            err = error.get("message") or ""
+        elif error:
+            err = str(error)
+        err = err or body.get("message") or f"HTTP {response.status_code}"
+        raise RuntimeError(redact(f"메시지 전송 실패: {err}", extra=[webhook_url]))
+    return _json_body(response)
+
+
+def notify_google_chat(text, webhooks, post=None, log=print, env=None):
+    """웹훅마다 같은 본문을 보낸다. 한 곳이 실패해도 나머지는 계속한다."""
+    sent = 0
+    for i, url in enumerate(webhooks, 1):
+        try:
+            send_google_chat(url, text, post=post)
+            sent += 1
+            log(f"[구글챗] 웹훅 {i}: 전송 완료")
+        except Exception as e:
+            log(f"[구글챗] 웹훅 {i}: 알림 실패 ({redact(e, env=env, extra=[url])})")
+    return sent
+
+
+def notify_kakao(bids, env, post=None, log=print):
+    text = format_message(bids)
+    if not text:
+        log("[카카오] 신규 공고 없음, 알림을 보내지 않습니다.")
+        return 0
+    key, tokens = kakao_credentials(env)
+    if not key or not tokens:
+        log("[카카오] KAKAO_REST_API_KEY 또는 리프레시 토큰이 없어 알림을 건너뜁니다.")
+        return 0
+    log(f"[카카오] 신규 공고 {len(bids)}건, 수신자 {len(tokens)}명에게 알림을 보냅니다.")
+    return notify_recipients(text, key, tokens, post=post, log=log)
+
+
+def notify_google_chat_if_configured(bids, env, post=None, log=print):
+    webhooks = parse_google_chat_webhooks(env)
+    if not webhooks:
+        return 0
+    text = format_google_chat_message(bids)
+    if not text:
+        return 0
+    log(f"[구글챗] 신규 공고 {len(bids)}건, 웹훅 {len(webhooks)}곳으로 알림을 보냅니다.")
+    return notify_google_chat(text, webhooks, post=post, log=log, env=env)
+
+
 def main(argv=None, env=None, post=None, pending_path=None, log=print):
     env = os.environ if env is None else env
     pending = load_pending(pending_path)
@@ -301,16 +489,8 @@ def main(argv=None, env=None, post=None, pending_path=None, log=print):
     if not bids:
         log("[카카오] 신규 공고 없음, 알림을 보내지 않습니다.")
         return 0
-    text = format_message(bids)
-    if not text:
-        log("[카카오] 신규 공고 없음, 알림을 보내지 않습니다.")
-        return 0
-    key, tokens = kakao_credentials(env)
-    if not key or not tokens:
-        log("[카카오] KAKAO_REST_API_KEY 또는 리프레시 토큰이 없어 알림을 건너뜁니다.")
-        return 0
-    log(f"[카카오] 신규 공고 {len(bids)}건, 수신자 {len(tokens)}명에게 알림을 보냅니다.")
-    notify_recipients(text, key, tokens, post=post, log=log)
+    notify_kakao(bids, env, post=post, log=log)
+    notify_google_chat_if_configured(bids, env, post=post, log=log)
     return 0
 
 

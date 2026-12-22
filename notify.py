@@ -241,7 +241,8 @@ def format_google_chat_message(bids, limit=GOOGLE_CHAT_TEXT_LIMIT):
     if n == 0:
         return ""
     header = f"[입찰공고 모니터] 신규 공고 {n}건"
-    footer = SITE_URL
+    site_url = (SITE_URL or "").strip()
+    footer = f"전체 공고 목록 보기: {site_url}" if site_url else ""
     blocks = [google_chat_bid_block(b) for b in bids]
 
     def build(shown, omitted):
@@ -252,7 +253,8 @@ def format_google_chat_message(bids, limit=GOOGLE_CHAT_TEXT_LIMIT):
             if shown:
                 parts.append("")
             parts.append(f"외 {omitted}건")
-        parts.extend(["", footer])
+        if footer:
+            parts.extend(["", footer])
         return "\n".join(parts)
 
     text = build(blocks, 0)
@@ -280,7 +282,8 @@ def format_google_chat_message(bids, limit=GOOGLE_CHAT_TEXT_LIMIT):
     suffix_parts = []
     if omitted:
         suffix_parts.extend(["", f"외 {omitted}건"])
-    suffix_parts.extend(["", footer])
+    if footer:
+        suffix_parts.extend(["", footer])
     suffix = "\n".join(suffix_parts)
     budget = limit - len(prefix) - len(suffix)
     clipped = clip(blocks[0], budget) if blocks and budget > 0 else ""

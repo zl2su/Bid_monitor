@@ -94,9 +94,10 @@ jobs:
         if: steps.save_state.outcome == 'success'
         continue-on-error: true
         env:
-          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
-          KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
+          # 카카오톡 알림은 꺼 둡니다. 저장소 시크릿은 그대로 두고, 다시 켜려면 아래 세 줄의 주석을 해제합니다.
+          # KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          # KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          # KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
           GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}
         run: python notify.py
 

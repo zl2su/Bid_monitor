@@ -229,7 +229,7 @@
     const banner = $("banner");
     const notes = [];
     if (data.first_run) {
-      notes.push("이번 목록은 기준을 만드는 첫 수집입니다. 카카오톡 알림은 다음 수집부터 보냅니다. 신규 표시는 게시일이 오늘(한국시간)인 공고에 붙습니다.");
+      notes.push("이번 목록은 기준을 만드는 첫 수집입니다. Google Chat 알림은 다음 수집부터 보냅니다. 신규 표시는 게시일이 오늘(한국시간)인 공고에 붙습니다.");
     }
     const updated = parseUpdated(data.updated);
     if (updated && Date.now() - updated > 3 * 24 * 60 * 60 * 1000) {

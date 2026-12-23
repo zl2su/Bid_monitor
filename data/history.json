@@ -1290,6 +1290,44 @@
       "spec_key": "",
       "bid_key": "",
       "rebid_key": ""
+    },
+    "ADD|260107": {
+      "key": "ADD|260107",
+      "track": "site:ADD",
+      "status": "active",
+      "miss": 0,
+      "last_seen": "2026-12-23",
+      "first_seen": "2026-12-23",
+      "removed_on": "",
+      "changes": [],
+      "ord": 0,
+      "latest": {
+        "id": "add-260107",
+        "source": "ADD",
+        "via": "기관 사이트",
+        "구분": "본공고 사업공고",
+        "title": "핵심기술 연구개발 시제업체 선정을 위한 제안서 공모(과제명 : 네트워크 공격 대응을 위한 침입감내 기술)",
+        "url": "https://www.add.re.kr/kps/publicNtis/ntisView?noticeId=260107&titleId=1785&menuId=MENU02201",
+        "agency": "국방과학연구소",
+        "amount": "미기재",
+        "deadline": "2027-01-19 16:00",
+        "posted": "2026-12-23",
+        "notice_no": "260107",
+        "contract": "",
+        "limits": [],
+        "demand": "방위사업청",
+        "prespec": false,
+        "base_no": "260107",
+        "ord": "",
+        "spec_ref": "",
+        "ref_no": "",
+        "bid_refs": [],
+        "rebid": false,
+        "track": "site:ADD"
+      },
+      "spec_key": "",
+      "bid_key": "",
+      "rebid_key": ""
     }
   }
 }

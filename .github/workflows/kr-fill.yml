@@ -1,4 +1,5 @@
 # 나라장터 사전규격, IITP, ADD 공모안내, 민군협력진흥원을 한국 러너에서 보충합니다.
+# 평일 09:00·17:30 KST 정시 실행은 외부에서 workflow_dispatch로 시작합니다.
 # 본 수집(monitor.yml)을 기다리지 않습니다. 기계가 꺼져 있으면 실행이 쌓이지 않게
 # 새 실행이 대기 중인 이전 실행을 취소합니다.
 # 데이터만 커밋하므로 monitor.yml의 push 조건(site/data.json 제외)을 다시 깨우지 않습니다.
@@ -6,9 +7,6 @@ name: 국내 한정 수집
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "7 0 * * 1-5"
-    - cron: "30 8 * * 1-5"
 
 permissions:
   contents: write

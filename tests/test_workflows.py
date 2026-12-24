@@ -1,4 +1,4 @@
-"""워크플로가 카카오톡 시크릿을 넘기지 않고, Google Chat은 국내 수집에서만 한 번 보내는지 확인한다."""
+"""워크플로가 카카오톡 시크릿을 넘기지 않고, Google Chat은 국내 수집 또는 대체 알림에서만 보내는지 확인한다."""
 import re
 import unittest
 from pathlib import Path
@@ -10,6 +10,18 @@ WORKFLOWS = (MONITOR, KR_FILL)
 KAKAO_ENV = ("KAKAO_REST_API_KEY", "KAKAO_REFRESH_TOKEN", "KAKAO_REFRESH_TOKENS")
 ACTIVE_ENV = re.compile(r"^\s+([A-Z0-9_]+):\s+")
 SCHEDULE_BLOCK = re.compile(r"(?m)^on:\n(?:  .*\n)*?  schedule:")
+JOB_HEADER = re.compile(r"(?m)^  ([A-Za-z0-9_]+):\n")
+
+
+def job_block(text, job_name):
+    matches = list(JOB_HEADER.finditer(text))
+    for i, match in enumerate(matches):
+        if match.group(1) != job_name:
+            continue
+        start = match.start()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        return text[start:end]
+    raise AssertionError(f"{job_name} 작업이 없습니다.")
 
 
 def notify_step_block(text):
@@ -35,13 +47,55 @@ def active_env_names(block):
 
 
 class WorkflowNotifyEnvTest(unittest.TestCase):
-    def test_monitor_does_not_send_google_chat(self):
+    def test_monitor_collect_does_not_send_google_chat(self):
         text = MONITOR.read_text(encoding="utf-8")
-        self.assertNotIn("python notify.py", text)
-        self.assertNotIn("notify.py", text)
-        self.assertNotIn("- name: 신규 공고 알림", text)
-        self.assertIn("data/pending_notify.json", text)
+        collect = job_block(text, "collect")
+        self.assertNotIn("GOOGLE_CHAT_WEBHOOK_URL", collect)
+        self.assertNotIn("--fallback", collect)
+        self.assertNotIn("- name: 신규 공고 알림", collect)
+        self.assertIn("data/pending_notify.json", collect)
+        self.assertIn("--pending-count", collect)
         self.assertIn("kr-fill.yml", text)
+
+    def test_pages_deploy_does_not_wait_for_fallback(self):
+        text = MONITOR.read_text(encoding="utf-8")
+        deploy = job_block(text, "deploy")
+        self.assertIn("needs: collect", deploy)
+        self.assertNotIn("fallback_notify", deploy)
+        self.assertNotIn("--fallback", deploy)
+        self.assertNotIn("wait-seconds", deploy)
+
+    def test_fallback_job_waits_then_sends_remaining(self):
+        text = MONITOR.read_text(encoding="utf-8")
+        fallback = job_block(text, "fallback_notify")
+        self.assertIn("needs: collect", fallback)
+        self.assertIn("pending_unnotified != '0'", fallback)
+        self.assertIn("--fallback", fallback)
+        self.assertIn("--wait-seconds 600", fallback)
+        self.assertIn("--poll-seconds 60", fallback)
+        self.assertIn("--sync-ref", fallback)
+        self.assertIn("GOOGLE_CHAT_WEBHOOK_URL", fallback)
+        self.assertIn("data/pending_notify.json", fallback)
+        self.assertIn("data/notified.json", fallback)
+        self.assertIn("--reconcile-ref", fallback)
+        self.assertIn("bid-monitor-fallback-notify", fallback)
+        self.assertNotIn("bid-monitor-pages", fallback)
+        names = active_env_names(fallback)
+        for name in KAKAO_ENV:
+            self.assertNotIn(name, names)
+
+    def test_fallback_wait_does_not_hold_pages_or_kr_fill_concurrency(self):
+        monitor = MONITOR.read_text(encoding="utf-8")
+        kr_fill = KR_FILL.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"(?m)^concurrency:\n", monitor))
+        collect = job_block(monitor, "collect")
+        deploy = job_block(monitor, "deploy")
+        fallback = job_block(monitor, "fallback_notify")
+        self.assertIn("group: bid-monitor-pages", collect)
+        self.assertIn("group: bid-monitor-pages", deploy)
+        self.assertIn("group: bid-monitor-fallback-notify", fallback)
+        self.assertIn("group: bid-monitor-kr", kr_fill)
+        self.assertNotIn("bid-monitor-fallback-notify", kr_fill)
 
     def test_kr_fill_sends_combined_google_chat(self):
         text = KR_FILL.read_text(encoding="utf-8")

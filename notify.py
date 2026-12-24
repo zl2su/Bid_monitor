@@ -4,16 +4,19 @@
 run.py 가 이전 seen.json · 직전 목록과 비교해 신규를 찾고, 아직 알리지 않은 공고를
 data/pending_notify.json 에 합칩니다. 본 수집(monitor.yml)은 이 대기열만 커밋하고,
 국내 한정 수집(kr-fill.yml)이 대기열 전체를 한 통으로 알립니다.
+국내 러너가 꺼져 국내 수집이 끝나지 않으면, 본 수집의 대체 알림 작업이
+최대 10분을 기다린 뒤 아직 대기열에 남은 공고를 보냅니다.
 전송이 성공한 뒤에만 data/notified.json 에 기록하고 대기열에서 빼므로, 전송이
-실패하면 다음 국내 수집에서 다시 보냅니다. 카카오톡과 Google Chat은 같은 신규
-목록을 쓰며, 한쪽 시크릿이 없거나 전송이 실패해도 다른 쪽 알림과 수집·배포는
-계속됩니다. 키·토큰·웹훅 URL은 로그에 남기지 않습니다.
+실패하면 다음 국내 수집이나 대체 알림에서 다시 보냅니다. 카카오톡과 Google Chat은
+같은 신규 목록을 쓰며, 한쪽 시크릿이 없거나 전송이 실패해도 다른 쪽 알림과
+수집·배포는 계속됩니다. 키·토큰·웹훅 URL은 로그에 남기지 않습니다.
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 
 import requests
 
@@ -30,6 +33,8 @@ TIMEOUT = 20
 LINK = {"web_url": SITE_URL, "mobile_web_url": SITE_URL}
 BUTTONS = [{"title": "입찰공고 보러가기", "link": dict(LINK)}]
 DROPPED = {"cancelled", "removed"}
+FALLBACK_WAIT_SECONDS = 600
+FALLBACK_POLL_SECONDS = 60
 
 
 def notice_key(rec):
@@ -277,6 +282,147 @@ def load_notified_from_data(data):
     ids = [str(x) for x in (data.get("ids") or []) if x]
     keys = [str(x) for x in (data.get("keys") or []) if x]
     return {"ids": ids, "keys": keys, "updated": data.get("updated") or ""}
+
+
+def unnotified_bids(pending_path=None, notified_path=None):
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    return merge_pending_bids(
+        pending_bids(load_pending(pending_path)),
+        notified=load_notified(notified_path),
+    )
+
+
+def pending_unnotified_count(pending_path=None, notified_path=None):
+    return len(unnotified_bids(pending_path, notified_path))
+
+
+def parse_tracking_ref(ref):
+    text = str(ref or "").strip()
+    if not text:
+        return "origin", "main"
+    if text in {"HEAD", "@"}:
+        return "", "HEAD"
+    if text.startswith("refs/heads/"):
+        return "origin", text[len("refs/heads/"):]
+    if "/" in text:
+        remote, branch = text.split("/", 1)
+        return remote or "origin", branch or "main"
+    return "origin", text
+
+
+def git_fetch_tracking_ref(ref, repo=None, runner=None):
+    repo = repo or BASE
+    remote, branch = parse_tracking_ref(ref)
+    if not remote or branch == "HEAD":
+        return branch or str(ref)
+    run = runner or subprocess.check_call
+    run(
+        ["git", "-C", repo, "fetch", remote, branch],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return f"{remote}/{branch}"
+
+
+def refresh_queue_from_ref(ref, pending_path=None, notified_path=None, repo=None, fetch=True, fetch_fn=None):
+    """원격 브랜치를 받아 대기열·알림 완료 상태를 맞춘 뒤 아직 안 보낸 공고를 돌려준다."""
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    if ref:
+        tracking = git_fetch_tracking_ref(ref, repo=repo, runner=fetch_fn) if fetch else str(ref)
+        sync_queue_with_ref(
+            tracking,
+            pending_path=pending_path,
+            notified_path=notified_path,
+            repo=repo,
+        )
+    return unnotified_bids(pending_path, notified_path)
+
+
+def _arg_int(argv, name, default):
+    raw = _arg_value(argv, name)
+    if raw == "":
+        return default
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return default
+
+
+def run_fallback(
+    argv=None,
+    env=None,
+    post=None,
+    pending_path=None,
+    notified_path=None,
+    log=print,
+    repo=None,
+    sleep_fn=None,
+    monotonic_fn=None,
+    fetch_fn=None,
+    fetch=True,
+):
+    """국내 수집을 기다렸다가, 아직 대기열에 남은 공고만 보낸다.
+
+    대기열이 비어 있으면 바로 끝낸다. 기다리는 동안 원격에서 이미 알림이
+    끝나면 전송 없이 빠진다. 제한 시간이 지난 뒤에도 남아 있으면 원격을
+    한 번 더 맞춘 다음 전송한다. 전송이 실패하면 알림 완료로 표시하지 않는다.
+    """
+    env = os.environ if env is None else env
+    argv = list(argv or [])
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    sleep_fn = time.sleep if sleep_fn is None else sleep_fn
+    monotonic_fn = time.monotonic if monotonic_fn is None else monotonic_fn
+    wait_seconds = max(_arg_int(argv, "--wait-seconds", FALLBACK_WAIT_SECONDS), 0)
+    poll_seconds = max(_arg_int(argv, "--poll-seconds", FALLBACK_POLL_SECONDS), 0)
+    ref = _arg_value(argv, "--sync-ref") or _arg_value(argv, "--ref")
+
+    def refresh():
+        if ref:
+            return refresh_queue_from_ref(
+                ref,
+                pending_path=pending_path,
+                notified_path=notified_path,
+                repo=repo,
+                fetch=fetch,
+                fetch_fn=fetch_fn,
+            )
+        return unnotified_bids(pending_path, notified_path)
+
+    bids = refresh()
+    if not bids:
+        log("[대체알림] 대기 중인 신규 공고가 없어 기다리지 않습니다.")
+        return 0
+
+    if wait_seconds > 0:
+        log(f"[대체알림] 미알림 {len(bids)}건, 국내 수집을 최대 {wait_seconds}초 기다립니다.")
+        deadline = monotonic_fn() + wait_seconds
+        while monotonic_fn() < deadline:
+            remaining = deadline - monotonic_fn()
+            if remaining <= 0:
+                break
+            sleep_for = remaining if poll_seconds <= 0 else min(poll_seconds, remaining)
+            sleep_fn(sleep_for)
+            bids = refresh()
+            if not bids:
+                log("[대체알림] 국내 수집이 이미 알림을 마쳐 대체 전송을 건너뜁니다.")
+                return 0
+
+    bids = refresh()
+    if not bids:
+        log("[대체알림] 국내 수집이 이미 알림을 마쳐 대체 전송을 건너뜁니다.")
+        return 0
+    log(f"[대체알림] 국내 수집이 끝나지 않아 미알림 {len(bids)}건을 보냅니다.")
+    return main(
+        argv=[],
+        env=env,
+        post=post,
+        pending_path=pending_path,
+        notified_path=notified_path,
+        log=log,
+    )
 
 
 def should_mark_notified(env, chat_sent, kakao_sent):
@@ -680,6 +826,25 @@ def main(argv=None, env=None, post=None, pending_path=None, notified_path=None, 
     notified_path = notified_path_for(pending_path, notified_path)
     sync_ref = _arg_value(argv, "--sync-ref")
     reconcile_ref = _arg_value(argv, "--reconcile-ref")
+    if "--fallback" in argv:
+        return run_fallback(
+            argv=argv,
+            env=env,
+            post=post,
+            pending_path=pending_path,
+            notified_path=notified_path,
+            log=log,
+        )
+    if "--pending-count" in argv:
+        if sync_ref:
+            refresh_queue_from_ref(
+                sync_ref,
+                pending_path=pending_path,
+                notified_path=notified_path,
+                fetch=True,
+            )
+        print(pending_unnotified_count(pending_path, notified_path))
+        return 0
     if sync_ref:
         sync_queue_with_ref(sync_ref, pending_path=pending_path, notified_path=notified_path)
     if reconcile_ref:

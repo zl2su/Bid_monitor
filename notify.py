@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """수집이 끝난 뒤 화면 신규(is_new)이면서 새로 발견한 공고를 카카오톡과 Google Chat으로 알립니다.
 
-run.py 가 이전 seen.json · 직전 목록과 비교해 data/pending_kakao.json 을 쓰고,
-워크플로는 수집 상태 저장이 성공한 뒤에 이 스크립트를 실행합니다.
-카카오톡과 Google Chat은 같은 신규 목록을 쓰며, 한쪽 시크릿이 없거나 전송이 실패해도
-다른 쪽 알림과 수집·배포는 계속됩니다. 키·토큰·웹훅 URL은 로그에 남기지 않습니다.
+run.py 가 이전 seen.json · 직전 목록과 비교해 신규를 찾고, 아직 알리지 않은 공고를
+data/pending_notify.json 에 합칩니다. 본 수집(monitor.yml)은 이 대기열만 커밋하고,
+국내 한정 수집(kr-fill.yml)이 대기열 전체를 한 통으로 알립니다.
+전송이 성공한 뒤에만 data/notified.json 에 기록하고 대기열에서 빼므로, 전송이
+실패하면 다음 국내 수집에서 다시 보냅니다. 카카오톡과 Google Chat은 같은 신규
+목록을 쓰며, 한쪽 시크릿이 없거나 전송이 실패해도 다른 쪽 알림과 수집·배포는
+계속됩니다. 키·토큰·웹훅 URL은 로그에 남기지 않습니다.
 """
 import json
 import os
 import re
+import subprocess
 import sys
 
 import requests
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
-PENDING = os.path.join(DATA, "pending_kakao.json")
+PENDING = os.path.join(DATA, "pending_notify.json")
+NOTIFIED = os.path.join(DATA, "notified.json")
 SITE_URL = "https://zl2su.github.io/Bid_monitor/"
 TOKEN_URL = "https://kauth.kakao.com/oauth/token"
 MEMO_URL = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
@@ -110,6 +115,179 @@ def load_pending(path=None):
         return data if isinstance(data, dict) else {}
     except (OSError, json.JSONDecodeError):
         return {}
+
+
+def pending_bids(pending):
+    rows = pending.get("bids") if isinstance(pending, dict) else None
+    return [row for row in (rows or []) if isinstance(row, dict)]
+
+
+def notified_path_for(pending_path=None, notified_path=None):
+    if notified_path:
+        return notified_path
+    if pending_path:
+        return os.path.join(os.path.dirname(os.path.abspath(pending_path)), "notified.json")
+    return NOTIFIED
+
+
+def empty_notified():
+    return {"ids": [], "keys": [], "updated": ""}
+
+
+def load_notified(path=None):
+    path = path or NOTIFIED
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            return empty_notified()
+        ids = [str(x) for x in (data.get("ids") or []) if x]
+        keys = [str(x) for x in (data.get("keys") or []) if x]
+        return {"ids": ids, "keys": keys, "updated": data.get("updated") or ""}
+    except (OSError, json.JSONDecodeError):
+        return empty_notified()
+
+
+def save_notified(state, path=None):
+    path = path or NOTIFIED
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    ids = sorted({str(x) for x in (state.get("ids") or []) if x})
+    keys = sorted({str(x) for x in (state.get("keys") or []) if x})
+    payload = {"ids": ids, "keys": keys, "updated": state.get("updated") or ""}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+    return path
+
+
+def bid_identity(rec):
+    rid = str((rec or {}).get("id") or "").strip()
+    return rid, notice_key(rec or {})
+
+
+def already_notified(rec, notified):
+    notified = notified or empty_notified()
+    ids = {str(x) for x in (notified.get("ids") or []) if x}
+    keys = {str(x) for x in (notified.get("keys") or []) if x}
+    rid, key = bid_identity(rec)
+    return bool((rid and rid in ids) or (key and key in keys))
+
+
+def merge_pending_bids(*groups, notified=None):
+    """대기열을 합치고 ID·공고키 중복과 이미 알린 공고를 뺀다."""
+    notified = notified or empty_notified()
+    out, seen_ids, seen_keys = [], set(), set()
+    for group in groups:
+        for rec in group or []:
+            if not isinstance(rec, dict):
+                continue
+            rid, key = bid_identity(rec)
+            if not rid and not key:
+                continue
+            if already_notified(rec, notified):
+                continue
+            if (rid and rid in seen_ids) or (key and key in seen_keys):
+                continue
+            if rid:
+                seen_ids.add(rid)
+            if key:
+                seen_keys.add(key)
+            out.append(rec)
+    return out
+
+
+def accumulate_pending(bids, updated="", kr_only=False, path=None, notified_path=None):
+    """이번 수집 신규를 기존 대기열에 합친다. 이전 실행에서 아직 알리지 않은 공고는 남긴다."""
+    path = path or PENDING
+    notified = load_notified(notified_path_for(path, notified_path))
+    existing = pending_bids(load_pending(path))
+    incoming = pending_payload(bids, updated, kr_only)["bids"]
+    merged = merge_pending_bids(existing, incoming, notified=notified)
+    write_pending(merged, updated, kr_only, path=path)
+    return merged
+
+
+def mark_notified(bids, updated="", pending_path=None, notified_path=None):
+    """전송에 성공한 공고만 알림 완료로 기록하고 대기열에서 뺀다."""
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    state = load_notified(notified_path)
+    ids = {str(x) for x in (state.get("ids") or []) if x}
+    keys = {str(x) for x in (state.get("keys") or []) if x}
+    for rec in bids or []:
+        rid, key = bid_identity(rec)
+        if rid:
+            ids.add(rid)
+        if key:
+            keys.add(key)
+    state = {"ids": sorted(ids), "keys": sorted(keys), "updated": updated or state.get("updated") or ""}
+    save_notified(state, notified_path)
+    remaining = merge_pending_bids(pending_bids(load_pending(pending_path)), notified=state)
+    prev = load_pending(pending_path)
+    write_pending(remaining, prev.get("updated") or updated, prev.get("kr_only"), path=pending_path)
+    return remaining
+
+
+def _git_json(ref, relpath, repo=None):
+    repo = repo or BASE
+    try:
+        blob = subprocess.check_output(
+            ["git", "-C", repo, "show", f"{ref}:{relpath}"],
+            text=True, stderr=subprocess.DEVNULL,
+        )
+        data = json.loads(blob)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def sync_queue_with_ref(ref, pending_path=None, notified_path=None, repo=None, pending_rel="data/pending_notify.json", notified_rel="data/notified.json"):
+    """원격 대기열·알림 완료 상태와 로컬을 합친다. 이미 보낸 공고는 다시 넣지 않는다."""
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    local_pending = load_pending(pending_path)
+    remote_pending = _git_json(ref, pending_rel, repo=repo)
+    local_notified = load_notified(notified_path)
+    remote_notified = load_notified_from_data(_git_json(ref, notified_rel, repo=repo))
+    notified = {
+        "ids": sorted({*(local_notified.get("ids") or []), *(remote_notified.get("ids") or [])}),
+        "keys": sorted({*(local_notified.get("keys") or []), *(remote_notified.get("keys") or [])}),
+        "updated": local_notified.get("updated") or remote_notified.get("updated") or "",
+    }
+    merged = merge_pending_bids(
+        pending_bids(local_pending),
+        pending_bids(remote_pending),
+        notified=notified,
+    )
+    save_notified(notified, notified_path)
+    write_pending(
+        merged,
+        local_pending.get("updated") or remote_pending.get("updated") or "",
+        bool(local_pending.get("kr_only") or remote_pending.get("kr_only")),
+        path=pending_path,
+    )
+    return merged
+
+
+def load_notified_from_data(data):
+    if not isinstance(data, dict):
+        return empty_notified()
+    ids = [str(x) for x in (data.get("ids") or []) if x]
+    keys = [str(x) for x in (data.get("keys") or []) if x]
+    return {"ids": ids, "keys": keys, "updated": data.get("updated") or ""}
+
+
+def should_mark_notified(env, chat_sent, kakao_sent):
+    """Google Chat이 설정돼 있으면 그쪽 성공만 완료로 본다. 실패하면 대기열을 유지한다."""
+    webhooks = parse_google_chat_webhooks(env)
+    if webhooks:
+        return chat_sent > 0
+    key, tokens = kakao_credentials(env)
+    if key and tokens:
+        return kakao_sent > 0
+    return False
 
 
 def agency_of(rec):
@@ -482,20 +660,50 @@ def notify_google_chat_if_configured(bids, env, post=None, log=print):
     return notify_google_chat(text, webhooks, post=post, log=log, env=env)
 
 
-def main(argv=None, env=None, post=None, pending_path=None, log=print):
+def _arg_value(argv, name):
+    argv = list(argv or [])
+    if name in argv:
+        idx = argv.index(name)
+        if idx + 1 < len(argv):
+            return argv[idx + 1]
+    prefix = name + "="
+    for item in argv:
+        if str(item).startswith(prefix):
+            return str(item)[len(prefix):]
+    return ""
+
+
+def main(argv=None, env=None, post=None, pending_path=None, notified_path=None, log=print):
     env = os.environ if env is None else env
+    argv = list(argv or [])
+    pending_path = pending_path or PENDING
+    notified_path = notified_path_for(pending_path, notified_path)
+    sync_ref = _arg_value(argv, "--sync-ref")
+    reconcile_ref = _arg_value(argv, "--reconcile-ref")
+    if sync_ref:
+        sync_queue_with_ref(sync_ref, pending_path=pending_path, notified_path=notified_path)
+    if reconcile_ref:
+        sync_queue_with_ref(reconcile_ref, pending_path=pending_path, notified_path=notified_path)
+        log("[알림] 원격 대기열과 알림 완료 상태를 다시 맞췄습니다.")
+        return 0
     pending = load_pending(pending_path)
-    bids = pending.get("bids") if isinstance(pending.get("bids"), list) else []
+    notified = load_notified(notified_path)
+    bids = merge_pending_bids(pending_bids(pending), notified=notified)
     if not pending:
         log("[카카오] 이번 수집의 신규 목록이 없어 알림을 건너뜁니다.")
         return 0
     if not bids:
         log("[카카오] 신규 공고 없음, 알림을 보내지 않습니다.")
         return 0
-    notify_kakao(bids, env, post=post, log=log)
-    notify_google_chat_if_configured(bids, env, post=post, log=log)
+    kakao_sent = notify_kakao(bids, env, post=post, log=log)
+    chat_sent = notify_google_chat_if_configured(bids, env, post=post, log=log)
+    if should_mark_notified(env, chat_sent, kakao_sent):
+        mark_notified(bids, updated=pending.get("updated") or "", pending_path=pending_path, notified_path=notified_path)
+        log(f"[알림] 신규 공고 {len(bids)}건을 알림 완료로 기록했습니다.")
+    else:
+        log("[알림] 전송이 끝나지 않아 신규 공고를 대기열에 남겨 둡니다.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

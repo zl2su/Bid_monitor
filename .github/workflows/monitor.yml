@@ -1,7 +1,13 @@
 # 공고를 수집하고 GitHub Pages로 배포합니다.
-# 평일 09:00·17:30 KST 정시 실행은 외부에서 workflow_dispatch로 시작합니다.
+# 평일 10:10·17:30 KST 정시 실행은 외부에서 workflow_dispatch로 시작합니다.
 # 이 워크플로는 GitHub 호스티드 러너만 씁니다. 해외에서 막히는 사전규격·IITP·민군협력진흥원과
 # 필요하면 ADD 공모안내는 마지막 결과를 유지하고, 국내 러너 워크플로(kr-fill.yml)가 보충합니다.
+# Google Chat 알림은 보내지 않습니다. 새로 발견한 공고는 data/pending_notify.json 에 쌓아 두고,
+# 국내 한정 수집(kr-fill.yml)이 16개 기관 신규를 한 메시지로 알립니다.
+# 카카오톡 알림은 꺼 둡니다. 저장소 시크릿은 그대로 두고, 다시 켜려면 아래 세 줄의 주석을 해제합니다.
+# KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+# KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+# KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
 name: 입찰공고 수집 및 배포
 
 on:
@@ -65,7 +71,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local credential.helper ""
           save_data() {
-            git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
+            git add data/seen.json data/detail_cache.json data/history.json data/latest.json data/pending_notify.json data/notified.json site/data.json
             if git diff --cached --quiet; then
               echo "변경 없음"
               return 0
@@ -85,17 +91,6 @@ jobs:
             save_data
           done
           exit 1
-
-      - name: 신규 공고 알림
-        if: steps.save_state.outcome == 'success'
-        continue-on-error: true
-        env:
-          # 카카오톡 알림은 꺼 둡니다. 저장소 시크릿은 그대로 두고, 다시 켜려면 아래 세 줄의 주석을 해제합니다.
-          # KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          # KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
-          # KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
-          GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}
-        run: python notify.py
 
       - name: 정적 파일 캐시 무효화
         env:

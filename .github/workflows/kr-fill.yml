@@ -1,8 +1,9 @@
 # 나라장터 사전규격, IITP, ADD 공모안내, 민군협력진흥원을 한국 러너에서 보충합니다.
-# 평일 09:00·17:30 KST 정시 실행은 외부에서 workflow_dispatch로 시작합니다.
+# 평일 10:10·17:30 KST 정시 실행은 외부에서 workflow_dispatch로 시작합니다.
 # 본 수집(monitor.yml)을 기다리지 않습니다. 기계가 꺼져 있으면 실행이 쌓이지 않게
 # 새 실행이 대기 중인 이전 실행을 취소합니다.
 # 데이터만 커밋하므로 monitor.yml의 push 조건(site/data.json 제외)을 다시 깨우지 않습니다.
+# 본 수집이 쌓아 둔 신규와 이번 국내 수집 신규를 Google Chat 한 통으로 알립니다.
 name: 국내 한정 수집
 
 on:
@@ -67,7 +68,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local credential.helper ""
           save_data() {
-            git add data/seen.json data/detail_cache.json data/history.json data/latest.json site/data.json
+            git add data/seen.json data/detail_cache.json data/history.json data/latest.json data/pending_notify.json data/notified.json site/data.json
             if git diff --cached --quiet; then
               echo "변경 없음"
               return 0
@@ -89,6 +90,7 @@ jobs:
           exit 1
 
       - name: 신규 공고 알림
+        id: notify
         if: steps.save_state.outcome == 'success'
         continue-on-error: true
         env:
@@ -98,7 +100,49 @@ jobs:
           # KAKAO_REFRESH_TOKENS: ${{ secrets.KAKAO_REFRESH_TOKENS }}
           GOOGLE_CHAT_WEBHOOK_URL: ${{ secrets.GOOGLE_CHAT_WEBHOOK_URL }}
         run: |
+          set -euo pipefail
+          git fetch origin "${GITHUB_REF_NAME}"
+          "$PY" notify.py --sync-ref "origin/${GITHUB_REF_NAME}"
           "$PY" notify.py
+
+      - name: 알림 상태 저장
+        id: save_notify
+        if: steps.save_state.outcome == 'success' && steps.notify.outcome == 'success'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local credential.helper ""
+          save_notify() {
+            git add data/pending_notify.json data/notified.json
+            if git diff --cached --quiet; then
+              echo "변경 없음"
+              return 0
+            fi
+            git commit -m "chore: 신규 공고 알림 상태 갱신"
+          }
+          save_notify
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            if git rebase "origin/${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "push 경합, 알림 완료 상태를 최신 대기열에 다시 맞춥니다 ($attempt)"
+            git rebase --abort || true
+            "$PY" notify.py --reconcile-ref "origin/${GITHUB_REF_NAME}"
+            pending_tmp="$(mktemp)"
+            notified_tmp="$(mktemp)"
+            cp data/pending_notify.json "$pending_tmp"
+            cp data/notified.json "$notified_tmp"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            cp "$pending_tmp" data/pending_notify.json
+            cp "$notified_tmp" data/notified.json
+            save_notify
+          done
+          exit 1
 
       - name: 정적 파일 캐시 무효화
         env:
@@ -124,6 +168,7 @@ jobs:
                   raise SystemExit(f"index.html에서 {quoted} 참조를 찾지 못했습니다.")
               text = text.replace(token, newer, 1)
           path.write_text(text, encoding="utf-8")
+          print(f"asset version {sha}")
           PY
 
       - name: Pages 설정

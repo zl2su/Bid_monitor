@@ -12,3 +12,5 @@ venv/
 data/*.tmp
 site/*.tmp
 data/pending_kakao.json
+data/pending_notify.json.tmp
+data/notified.json.tmp

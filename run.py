@@ -12,7 +12,8 @@ API 키는 환경 변수 DATA_GO_KR_SERVICE_KEY (GitHub Actions 시크릿)를 �
   data/latest.json         전체 결과
   data/seen.json           알림용 ID와 공고별 최초 발견 KST 날짜
   data/detail_cache.json   상세 페이지에서 읽은 마감·금액
-  data/pending_kakao.json  이번 수집에서 처음 발견되고 화면 신규(is_new)인 공고(알림용, 커밋하지 않음)
+  data/pending_notify.json 아직 알리지 않은 신규 공고. 본 수집과 국내 수집이 합치고, 알림 성공 뒤에 비운다
+  data/notified.json       Google Chat(또는 카카오)으로 이미 보낸 공고 ID·키
   site/data.json           정적 페이지가 읽는 같은 결과
 """
 import html as htmlmod
@@ -1335,7 +1336,7 @@ def main(kr_only=False):
     save("history.json", hist)
     pending = kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run)
     pending = merge_dual_records(pending, prev_notices)
-    kakao.write_pending(pending, NOW_STR, kr_only)
+    kakao.accumulate_pending(pending, NOW_STR, kr_only)
     seen_out = {
         "ids": sorted(seen_ids | {r["id"] for r in keep}),
         "first_seen": dict(sorted(first_seen.items())),

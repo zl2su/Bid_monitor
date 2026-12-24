@@ -1,30 +1,5 @@
 {
   "updated": "2026-12-24 17:34",
   "kr_only": true,
-  "bids": [
-    {
-      "id": "d2b-UMM0994-1",
-      "source": "국방부",
-      "agency": "국군재정관리단",
-      "title": "27~29-F-MCRC HW 유지보수",
-      "base_no": "UMM0994",
-      "notice_no": "UMM0994",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2026-12-30 10:30",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UMM&anmt_divs=B&anmt_numb=UMM0994&rqst_degr=1&dcsn_numb=58092&csrt_numb=58092&rqst_year=2026&bsic_stat=1&anmt_date=20261224&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1"
-    },
-    {
-      "id": "nia-30312",
-      "source": "NIA",
-      "agency": "한국지능정보사회진흥원",
-      "title": "2027년 디지털윤리 홈페이지 운영 및 유지보수",
-      "base_no": "nia-30312",
-      "notice_no": "",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2027-01-01",
-      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30312&parentSeq=30312"
-    }
-  ]
+  "bids": []
 }

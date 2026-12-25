@@ -1,5 +1,18 @@
 {
-  "updated": "2026-12-24 10:18",
-  "kr_only": true,
-  "bids": []
+  "updated": "2026-12-25 10:07",
+  "kr_only": false,
+  "bids": [
+    {
+      "id": "nipa-17063",
+      "source": "NIPA",
+      "agency": "정보통신산업진흥원",
+      "title": "2027년 오픈소스 활용지원 용역",
+      "base_no": "R26BK01923616",
+      "notice_no": "R26BK01923616-000",
+      "prespec": false,
+      "life": "active",
+      "deadline": "",
+      "url": "https://www.nipa.kr/home/2-3/17063"
+    }
+  ]
 }

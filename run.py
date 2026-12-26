@@ -966,6 +966,296 @@ def drop_dual_display(notices):
         out.append(rec)
     return out
 
+# ---------- IRIS(범부처통합연구지원시스템) ----------
+# IITP 사이트의 사업공고(parse_iris / src_iitp_iris)와는 다른 출처다.
+IRIS_HOME = "https://www.iris.go.kr"
+IRIS_LIST_VIEW = IRIS_HOME + "/contents/retrieveBsnsAncmBtinSituListView.do"
+IRIS_LIST_API = IRIS_HOME + "/contents/retrieveBsnsAncmBtinSituList.do"
+IRIS_VIEW = IRIS_HOME + "/contents/retrieveBsnsAncmView.do?ancmId={ancm}&ancmPrg={prg}"
+IRIS_PAUSE = 0.35
+IRIS_TABS = (("ancmIng", "ancmIng"), ("ancmPre", "ancmPre"))
+IRIS_MAX_PAGES = 15
+IRIS_OVERLAP_SOURCES = {"IITP", "KEIT", "NIPA", "NIA", "ADD", "ICMTC"}
+IRIS_SKIP_TITLE = re.compile(r"^(test|테스트)$", re.I)
+# 본문의 부처명·접수 안내. '정보통신'·'시스템'·'전산'이 들어 있어도 ICT 사업으로 보지 않는다.
+IRIS_NOISE = (
+    "과학기술정보통신부", "정보통신기획평가원", "정보통신산업진흥원",
+    "한국지능정보사회진흥원", "방송통신위원회",
+    "범부처통합연구지원시스템", "통합연구지원시스템", "연구지원시스템",
+    "연구개발비통합관리시스템", "통합정보시스템",
+    "전산입력", "전산등록", "전산접수", "전산정보",
+    "보안문서", "생성형 AI", "생성형AI", "AI 도구", "AI도구",
+    "IRIS 시스템", "IRIS시스템", "홈페이지",
+    "국가과학기술지식정보서비스", "전산장애", "전산시스템", "사업관리시스템",
+    "보안등급",
+)
+# 본문 안내에는 '시스템'·'구축'·'전산'이 흔하다. 본문에서는 이 일반 단어를 빼고 본다.
+IRIS_BODY_SKIP = {
+    "시스템", "구축", "전산", "보안", "홈페이지", "자율", "통신",
+    "정보서비스", "유지보수", "유지관리", "통합관제", "정보조사",
+}
+
+def iris_view_url(ancm_id, prg="ancmIng"):
+    return IRIS_VIEW.format(ancm=ancm_id, prg=prg or "ancmIng")
+
+def iris_day(value):
+    return parse_dt(str(value or "").replace(".", "-"))
+
+def iris_strip_noise(text):
+    s = text or ""
+    for name in IRIS_NOISE:
+        s = s.replace(name, " ")
+    return s
+
+def defense_match(text):
+    return any(k in (text or "") for k in CFG["defense_keywords"])
+
+def iris_relevant(title, body=""):
+    """제목의 ICT·국방 키워드, 또는 접수 안내를 뺀 본문의 ICT 키워드가 있으면 남긴다."""
+    if excluded(title or ""):
+        return False
+    title = clean(title or "")
+    if IRIS_SKIP_TITLE.match(title):
+        return False
+    if "통합연구지원시스템" in title and "운영" in title:
+        return False
+    if ict_match(title) or defense_match(title):
+        return True
+    text = iris_strip_noise(body or "").upper()
+    return any(k.upper() in text for k in CFG["ict_keywords"] if k not in IRIS_BODY_SKIP)
+
+def parse_iris_ancm_json(payload):
+    """IRIS 사업공고 목록 JSON에서 공고 행을 뽑는다."""
+    if not isinstance(payload, dict):
+        raise RuntimeError("IRIS 목록 응답이 JSON 객체가 아님")
+    items = payload.get("listBsnsAncmBtinSitu")
+    if items is None:
+        raise RuntimeError("IRIS 목록 JSON에 listBsnsAncmBtinSitu 가 없음")
+    if not isinstance(items, list):
+        raise RuntimeError("IRIS 목록 JSON의 listBsnsAncmBtinSitu 형식이 아님")
+    rows, seen = [], set()
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        ancm_id = str(it.get("ancmId") or "").strip()
+        title = clean(it.get("ancmTl") or "")
+        if not ancm_id or not title or ancm_id in seen:
+            continue
+        seen.add(ancm_id)
+        prg = "ancmPre" if (it.get("rcveStt") or "") == "예정" else "ancmIng"
+        if (it.get("rcveStt") or "") == "완료":
+            prg = "ancmEnd"
+        rows.append({
+            "ancm_id": ancm_id,
+            "title": title,
+            "agency": clean(it.get("sorgnNm") or ""),
+            "demand": clean(it.get("blngGovdSeNm") or it.get("blngGovdSe") or ""),
+            "notice_no": clean(it.get("ancmNo") or ""),
+            "posted": iris_day(it.get("ancmDe") or it.get("rcveStrDe")),
+            "start": iris_day(it.get("rcveStrDe")),
+            "deadline": iris_day(it.get("rcveEndDe")),
+            "status": clean(it.get("rcveStt") or ""),
+            "prg": prg,
+            "url": iris_view_url(ancm_id, prg if prg != "ancmEnd" else "ancmIng"),
+        })
+    pag = payload.get("paginationInfo") if isinstance(payload.get("paginationInfo"), dict) else {}
+    return rows, pag
+
+def parse_iris_ancm_html(html):
+    """목록 JSON을 못 받을 때 첫 화면 HTML에서 공고를 읽는다. 마감일은 상세에서 보탠다."""
+    rows, seen = [], set()
+    for blk in re.findall(r"<li\b[^>]*>.*?</li>", html or "", re.S):
+        m = re.search(r"f_bsnsAncmBtinSituListForm_view\('(\d+)'\s*,\s*'([^']+)'\)", blk)
+        if not m or m.group(1) in seen:
+            continue
+        title_m = re.search(r"<a\b[^>]*>(.*?)</a>", blk, re.S)
+        title = clean(title_m.group(1) if title_m else "")
+        if not title:
+            continue
+        inst = ""
+        im = re.search(r'class="inst_title"[^>]*>(.*?)</span>', blk, re.S)
+        if im:
+            inst = clean(im.group(1))
+        demand, agency = "", inst
+        if ">" in inst:
+            demand, agency = [clean(x) for x in inst.split(">", 1)]
+        notice = ""
+        nm = re.search(r"공고번호\s*:</em>\s*([^<]+)", blk)
+        if nm:
+            notice = clean(nm.group(1))
+        posted = ""
+        dm = re.search(r"공고일자\s*:</em>\s*([^<]+)", blk)
+        if dm:
+            posted = iris_day(dm.group(1))
+        seen.add(m.group(1))
+        prg = m.group(2) or "ancmIng"
+        rows.append({
+            "ancm_id": m.group(1),
+            "title": title,
+            "agency": agency,
+            "demand": demand,
+            "notice_no": notice,
+            "posted": posted,
+            "start": "",
+            "deadline": "",
+            "status": "예정" if prg == "ancmPre" else "진행중",
+            "prg": prg,
+            "url": iris_view_url(m.group(1), prg),
+        })
+    return rows
+
+def parse_iris_ancm_detail(html):
+    """IRIS 사업공고 상세에서 부처·전문기관·접수기간·본문을 읽는다. 메뉴·바닥글은 보지 않는다."""
+    def field(name):
+        m = re.search(rf"<strong>\s*{name}\s*</strong>\s*<span\b[^>]*>(.*?)</span>", html or "", re.S)
+        return clean(m.group(1)) if m else ""
+    period = field("접수기간")
+    start = end = ""
+    pm = re.search(r"(20\d\d[.\-]\d\d[.\-]\d\d)\s*~\s*(20\d\d[.\-]\d\d[.\-]\d\d)", period)
+    if pm:
+        start, end = iris_day(pm.group(1)), iris_day(pm.group(2))
+    body_m = re.search(
+        r'class="se-contents"[^>]*>(.*?)(?:<div class="add_file_list"|<!--//tstyle_view-->|$)',
+        html or "", re.S,
+    )
+    body = text_of(body_m.group(1) if body_m else "")
+    deadline = end
+    clock = re.search(r"(\d{1,2})\s*시\s*까지", body)
+    if deadline and clock and int(clock.group(1)) < 24:
+        deadline = f"{deadline[:10]} {int(clock.group(1)):02d}:00"
+    elif not deadline:
+        deadline = range_deadline(body) or find_deadline(body)
+    rebid = field("재공고 여부").upper() == "Y" or "재공고" in (field("공고명") or "")
+    return {
+        "title": field("공고명"),
+        "agency": field("전문기관"),
+        "demand": field("소관부처"),
+        "notice_no": field("공고번호"),
+        "posted": iris_day(field("공고일자")),
+        "start": start,
+        "deadline": deadline,
+        "amount": find_amount(body),
+        "body": body,
+        "rebid": rebid,
+    }
+
+def iris_session():
+    s = requests.Session()
+    r = s.get(IRIS_LIST_VIEW, headers=UA, timeout=TO, verify=False)
+    r.raise_for_status()
+    return s, r.text
+
+def iris_list_payload(prg, page):
+    return {
+        "ancmPrg": prg, "pageIndex": str(page), "ancmId": "", "ancmNo": "", "ancmTurn": "",
+        "seq": "", "hirkSorgnBsnsCd": "", "bsnsAncmTap": "", "shSorgnYyBsnsCd": "",
+        "sorgnIdArr": "", "ancmSttArr": "", "pbofrTpArr": "", "qualCndtArr": "",
+        "blngGovdSeArr": "", "techFildArr": "", "shBsnsYy": "", "bsnsTl": "",
+    }
+
+def iris_fetch_list_page(session, prg, page):
+    headers = {**UA, "Accept": "application/json, text/javascript, */*; q=0.01",
+               "X-Requested-With": "XMLHttpRequest", "Referer": IRIS_LIST_VIEW}
+    r = session.post(IRIS_LIST_API, data=iris_list_payload(prg, page), headers=headers, timeout=TO, verify=False)
+    r.raise_for_status()
+    try:
+        return r.json()
+    except ValueError:
+        raise RuntimeError("IRIS 목록 응답이 JSON이 아님")
+
+def iris_fetch_detail(session, url):
+    r = session.get(url, headers={**UA, "Referer": IRIS_LIST_VIEW}, timeout=TO, verify=False)
+    r.raise_for_status()
+    return parse_iris_ancm_detail(r.text)
+
+def src_iris(session=None, pause=None, view_html=None):
+    """접수중·접수예정 사업공고를 읽고, 상세는 캐시하며 요청 사이에 짧게 쉰다."""
+    pause = IRIS_PAUSE if pause is None else pause
+    own = session is None
+    if own:
+        session, view_html = iris_session()
+    rows, seen = [], set()
+    json_ok = False
+    try:
+        for prg, _ in IRIS_TABS:
+            page = 1
+            while page <= IRIS_MAX_PAGES:
+                payload = iris_fetch_list_page(session, prg, page)
+                parsed, pag = parse_iris_ancm_json(payload)
+                json_ok = True
+                fresh = [row for row in parsed if row["ancm_id"] not in seen]
+                if not fresh:
+                    break
+                for row in fresh:
+                    seen.add(row["ancm_id"])
+                    rows.append(row)
+                total_pages = int(pag.get("totalPageCount") or 1)
+                if page >= total_pages or not parsed:
+                    break
+                page += 1
+                if pause:
+                    time.sleep(pause)
+    except Exception:
+        if json_ok:
+            raise
+        html = view_html
+        if html is None:
+            html = session.get(IRIS_LIST_VIEW, headers=UA, timeout=TO, verify=False).text
+        rows = parse_iris_ancm_html(html)
+        if not rows:
+            raise
+    out = []
+    for i, row in enumerate(rows):
+        title = row["title"]
+        if excluded(title) or IRIS_SKIP_TITLE.match(title):
+            continue
+        if row.get("status") == "완료":
+            continue
+        if row.get("deadline") and not life.still_open(row["deadline"], NOW_STR):
+            continue
+        info = {
+            "title": title, "body": "", "deadline": row.get("deadline") or "",
+            "posted": row.get("posted") or "", "agency": row.get("agency") or "",
+            "notice_no": row.get("notice_no") or "", "amount": "",
+            "demand": row.get("demand") or "", "rebid": "재공고" in title,
+        }
+        try:
+            if i and pause:
+                time.sleep(pause)
+            info = _cached_detail("iris-" + row["ancm_id"], lambda u=row["url"]: iris_fetch_detail(session, u))
+        except Exception:
+            if not (ict_match(title) or defense_match(title)):
+                continue
+        title = info.get("title") or title
+        body = info.get("body") or ""
+        deadline = info.get("deadline") or row.get("deadline") or ""
+        if deadline and not life.still_open(deadline, NOW_STR):
+            continue
+        posted = info.get("posted") or row.get("posted") or ""
+        agency = info.get("agency") or row.get("agency") or "IRIS"
+        demand = info.get("demand") or row.get("demand") or ""
+        out.append((
+            "IRIS", "기관 사이트", title, row["url"], agency, posted, "iris-" + row["ancm_id"],
+            {"deadline": deadline, "amount": info.get("amount") or "",
+             "notice_no": info.get("notice_no") or row.get("notice_no") or row["ancm_id"],
+             "contract": "", "limits": [], "demand": demand, "body": body,
+             "rebid": bool(info.get("rebid"))},
+        ))
+    return out
+
+def drop_iris_overlap(recs, prev_notices=None):
+    """같은 제목이 IITP·KEIT 등 원래 기관 출처에 있으면 IRIS 행을 빼 한 건만 남긴다."""
+    keys = {dual_title_key(r.get("title") or "") for r in recs or [] if r.get("source") in IRIS_OVERLAP_SOURCES}
+    for rec in prev_notices or []:
+        if rec.get("source") in IRIS_OVERLAP_SOURCES and rec.get("title"):
+            keys.add(dual_title_key(rec["title"]))
+    out = []
+    for rec in recs or []:
+        if rec.get("source") == "IRIS" and dual_title_key(rec.get("title") or "") in keys:
+            continue
+        out.append(rec)
+    return out
+
 def iitp_detail_text(seq):
     def fn():
         s, h = iitp_session()
@@ -1147,11 +1437,11 @@ def src_d2b():
 
 # ---------- 실행 ----------
 SITE = {"NIA": src_nia, "NIPA": src_nipa, "KEIT": src_keit, "IITP": src_iitp, "IITP_사업공고": src_iitp_iris,
-        "ADD": src_add, "ICMTC": src_icmtc}
+        "ADD": src_add, "ICMTC": src_icmtc, "IRIS": src_iris}
 # 해외(박스) 망에서 접속이 막힌 기관 사이트: 연결만 확인하고, 공고는 API(나라장터/국방전자조달)로 받는다
 PROBE = {"방위사업청": "https://www.dapa.go.kr/", "국방부": "https://www.mnd.go.kr/",
          "기품원": "https://www.dtaq.re.kr/", "국방전자조달": "https://www.d2b.go.kr/", "나라장터": "https://www.g2b.go.kr/"}
-ORDER = ["방위사업청", "국방부", "국방전자조달", "조달청 서울", "나라장터", "ADD", "ICMTC", "군수사", "국기연", "기품원", "IITP", "NIA", "NIPA", "KEIT"]
+ORDER = ["방위사업청", "국방부", "국방전자조달", "조달청 서울", "나라장터", "ADD", "ICMTC", "군수사", "국기연", "기품원", "IITP", "NIA", "NIPA", "KEIT", "IRIS"]
 
 def key_waiting(x):
     # 'API 키 오류'(키는 있으나 거절)와 구분한다. 없는 키만 'API 키 필요'로 올라온다.
@@ -1231,6 +1521,9 @@ def main(kr_only=False):
             if name in ("ADD", "ICMTC"):
                 info = v[7] if len(v) > 7 else {}
                 return ict_notice(v[2], info.get("body") or "") and life.still_open(info.get("deadline"), NOW_STR)
+            if name == "IRIS":
+                info = v[7] if len(v) > 7 else {}
+                return iris_relevant(v[2], info.get("body") or "") and life.still_open(info.get("deadline"), NOW_STR)
             if len(v) > 7:  # IITP 사업공고: IITP가 내는 공고라 ICT 키워드는 따지지 않고, 마감 전인 것만 담는다
                 return life.still_open(v[7].get("deadline"), NOW_STR)
             return ict_match(v[2]) and recent(v[5])
@@ -1284,6 +1577,7 @@ def main(kr_only=False):
             continue
         merged[k] = dict(r)
     recs = merge_dual_records(list(merged.values()), prev.get("notices") or [])
+    recs = drop_iris_overlap(recs, prev.get("notices") or [])
 
     ok_tracks = set()
     for name in SITE:
@@ -1308,7 +1602,7 @@ def main(kr_only=False):
     life.prune_expired(hist, NOW_STR)
     for k in [k for k, it in hist.get("items", {}).items() if excluded((it.get("latest") or {}).get("title") or "")]:
         del hist["items"][k]  # 제외 단어(예: 선정 결과)가 새로 생기면 이미 쌓인 공고도 함께 뺀다
-    keep = drop_dual_display(life.display_notices(hist, NOW_STR))
+    keep = drop_iris_overlap(drop_dual_display(life.display_notices(hist, NOW_STR)))
 
     seen = load("seen.json", {"ids": []}); seen_ids = set(seen.get("ids", []))
     first_run = not seen_ids
@@ -1336,6 +1630,7 @@ def main(kr_only=False):
     save("history.json", hist)
     pending = kakao.detect_new_bids(keep, seen_ids, prev_notices, first_run)
     pending = merge_dual_records(pending, prev_notices)
+    pending = drop_iris_overlap(pending, prev_notices)
     kakao.accumulate_pending(pending, NOW_STR, kr_only)
     seen_out = {
         "ids": sorted(seen_ids | {r["id"] for r in keep}),
@@ -1367,7 +1662,8 @@ def main(kr_only=False):
              "조달청 서울": "나라장터 공고기관 '서울지방조달청'으로 분류",
              "국방부": "국방부 직할 부대·기관 공고를 기관명으로 분류",
              "ADD": "제안서 공모는 국방과학연구소 공모안내에서 수집",
-             "ICMTC": "민군협력진흥원 공지사항(사업공고)에서 수집"}
+             "ICMTC": "민군협력진흥원 공지사항(사업공고)에서 수집",
+             "IRIS": "범부처통합연구지원시스템 사업공고에서 수집"}
     kr_refresh = {KR_SITE, "ADD", "ICMTC"}
     per = []
     for s in ORDER:

@@ -4,6 +4,10 @@
 # 새 실행이 대기 중인 이전 실행을 취소합니다.
 # 데이터만 커밋하므로 monitor.yml의 push 조건(site/data.json 제외)을 다시 깨우지 않습니다.
 # 본 수집이 쌓아 둔 신규와 이번 국내 수집 신규를 Google Chat 한 통으로 알립니다.
+# 국내 러너(box-kr)는 국내망이 필요한 수집·상태 저장·알림만 합니다.
+# 정적 파일 캐시 무효화와 GitHub Pages 업로드·배포는 GitHub 호스티드 러너에서
+# fill이 푸시한 최신 커밋을 받아 진행합니다. 국내 PC의 일시적 네트워크 지연이
+# Pages 배포를 막지 않게 합니다.
 name: 국내 한정 수집
 
 on:
@@ -26,6 +30,8 @@ jobs:
   fill:
     runs-on: [self-hosted, box-kr]
     timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.pushed.outputs.sha }}
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v7
@@ -144,14 +150,37 @@ jobs:
           done
           exit 1
 
+      - name: 배포할 커밋 기록
+        id: pushed
+        run: |
+          set -euo pipefail
+          git fetch origin "${GITHUB_REF_NAME}"
+          sha="$(git rev-parse "origin/${GITHUB_REF_NAME}")"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "pages checkout ${sha}"
+
+  pages:
+    needs: fill
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.fill.outputs.sha || github.ref }}
+          fetch-depth: 1
+
       - name: 정적 파일 캐시 무효화
-        env:
-          GITHUB_SHA: ${{ github.sha }}
         run: |
           python3 - << 'PY'
-          import os
+          import subprocess
           from pathlib import Path
-          sha = (os.environ.get("GITHUB_SHA") or "dev")[:7]
+          sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()[:7]
           path = Path("site/index.html")
           text = path.read_text(encoding="utf-8")
           swaps = (
@@ -181,7 +210,7 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    needs: fill
+    needs: pages
     if: success()
     runs-on: ubuntu-latest
     timeout-minutes: 15

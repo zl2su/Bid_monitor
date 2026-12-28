@@ -603,7 +603,7 @@
     if (name === "나라장터") return withDomestic("나라장터 정상");
     if (name === "국방전자조달") return source.status === "ok" ? "국방전자조달 정상" : "국방전자조달 오류";
     let base;
-    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT" || name === "ICMTC") {
+    if (name === "IITP" || name === "NIA" || name === "NIPA" || name === "KEIT" || name === "ICMTC" || name === "IRIS") {
       base = source.status === "국내 대기" ? (domestic[0] || "국내 수집 대기") : (source.status === "ok" ? "게시판 정상" : "게시판 접속 실패");
     } else {
       base = source.status === "ok" ? "정상" : "오류";

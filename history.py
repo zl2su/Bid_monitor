@@ -68,6 +68,8 @@ def notice_track(rec):
         return "site:ADD"
     if rec.get("source") == "ICMTC":
         return "site:ICMTC"
+    if rec.get("source") == "IRIS":
+        return "site:IRIS"
     return ""
 
 def hold_tracks(history, notices, tracks):

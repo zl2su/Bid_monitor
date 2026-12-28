@@ -96,6 +96,8 @@ class WorkflowNotifyEnvTest(unittest.TestCase):
         self.assertIn("group: bid-monitor-fallback-notify", fallback)
         self.assertIn("group: bid-monitor-kr", kr_fill)
         self.assertNotIn("bid-monitor-fallback-notify", kr_fill)
+        self.assertNotIn("bid-monitor-pages", kr_fill)
+        self.assertIsNone(re.search(r"(?m)^on:\n(?:  .*\n)*?  push:", kr_fill))
 
     def test_kr_fill_sends_combined_google_chat(self):
         text = KR_FILL.read_text(encoding="utf-8")
@@ -113,6 +115,35 @@ class WorkflowNotifyEnvTest(unittest.TestCase):
         self.assertIn("data/pending_notify.json", text)
         self.assertIn("data/notified.json", text)
         self.assertIn("--reconcile-ref", text)
+
+    def test_kr_fill_pages_runs_on_hosted_runner_after_fill(self):
+        text = KR_FILL.read_text(encoding="utf-8")
+        fill = job_block(text, "fill")
+        pages = job_block(text, "pages")
+        deploy = job_block(text, "deploy")
+        self.assertIn("runs-on: [self-hosted, box-kr]", fill)
+        self.assertIn("run.py --kr-only", fill)
+        self.assertIn("site/data.json", fill)
+        self.assertIn("data/pending_notify.json", fill)
+        self.assertIn("data/notified.json", fill)
+        self.assertIn("- name: 신규 공고 알림", fill)
+        self.assertNotIn("upload-pages-artifact", fill)
+        self.assertNotIn("configure-pages", fill)
+        self.assertNotIn("deploy-pages", fill)
+        self.assertNotIn("정적 파일 캐시 무효화", fill)
+        self.assertIn("needs: fill", pages)
+        self.assertIn("runs-on: ubuntu-latest", pages)
+        self.assertIn("needs.fill.outputs.sha", pages)
+        self.assertIn("정적 파일 캐시 무효화", pages)
+        self.assertIn("configure-pages", pages)
+        self.assertIn("upload-pages-artifact", pages)
+        self.assertNotIn("self-hosted", pages)
+        self.assertIn("needs: pages", deploy)
+        self.assertIn("runs-on: ubuntu-latest", deploy)
+        self.assertIn("deploy-pages", deploy)
+        self.assertNotIn("self-hosted", deploy)
+        self.assertNotIn("--fallback", text)
+        self.assertNotIn("wait-seconds", text)
 
     def test_kakao_secret_names_remain_commented_for_reenable(self):
         for path in WORKFLOWS:

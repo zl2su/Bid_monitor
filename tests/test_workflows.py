@@ -114,6 +114,35 @@ class WorkflowNotifyEnvTest(unittest.TestCase):
         self.assertIn("data/notified.json", text)
         self.assertIn("--reconcile-ref", text)
 
+    def test_kr_fill_pages_runs_on_hosted_runner(self):
+        text = KR_FILL.read_text(encoding="utf-8")
+        fill = job_block(text, "fill")
+        pages = job_block(text, "pages")
+        deploy = job_block(text, "deploy")
+        self.assertIn("runs-on: [self-hosted, box-kr]", fill)
+        self.assertIn("run.py --kr-only", fill)
+        self.assertIn("site/data.json", fill)
+        self.assertIn("GOOGLE_CHAT_WEBHOOK_URL", fill)
+        self.assertIn("head_sha", fill)
+        self.assertNotIn("upload-pages-artifact", fill)
+        self.assertNotIn("configure-pages", fill)
+        self.assertNotIn("deploy-pages", fill)
+        self.assertIn("needs: fill", pages)
+        self.assertIn("runs-on: ubuntu-latest", pages)
+        self.assertIn("needs.fill.outputs.head_sha", pages)
+        self.assertIn("정적 파일 캐시 무효화", pages)
+        self.assertIn("configure-pages", pages)
+        self.assertIn("upload-pages-artifact", pages)
+        self.assertNotIn("self-hosted", pages)
+        self.assertIn("needs: pages", deploy)
+        self.assertIn("runs-on: ubuntu-latest", deploy)
+        self.assertIn("deploy-pages", deploy)
+        self.assertNotIn("needs: fill", deploy)
+        self.assertIn("group: bid-monitor-kr", text)
+        self.assertNotIn("bid-monitor-pages", text)
+        self.assertNotIn("bid-monitor-fallback-notify", text)
+        self.assertNotIn("push:", text)
+
     def test_kakao_secret_names_remain_commented_for_reenable(self):
         for path in WORKFLOWS:
             with self.subTest(workflow=path.name):

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28 14:20",
+  "updated": "2026-12-28 14:47",
   "updated_tz": "KST",
   "first_run": false,
   "total": 38,
@@ -40,21 +40,21 @@
       "status": "ok",
       "count": 0,
       "prespec": 2,
-      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-28 10:13 · 나라장터 API 정상 · 사전규격 2건"
+      "note": "나라장터 API 정상 · 사전규격 2건 · 사전규격은 국내 수집 대기, 마지막 확인 12-28 14:20"
     },
     {
       "source": "ADD",
       "status": "ok",
       "count": 3,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 7건 중 ICT 3건) · 제안서 공모는 국방과학연구소 공모안내에서 수집 · 나라장터 API 정상 · 국방전자조달 API 정상"
+      "note": "기관 사이트 게시판 확인 (최근 7건 중 ICT 3건) · 제안서 공모는 국방과학연구소 공모안내에서 수집"
     },
     {
       "source": "ICMTC",
-      "status": "국내 대기",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-28 10:13"
+      "note": "기관 사이트 게시판 확인 (최근 1건 중 ICT 0건) · 민군협력진흥원 공지사항(사업공고)에서 수집"
     },
     {
       "source": "군수사",
@@ -79,10 +79,10 @@
     },
     {
       "source": "IITP",
-      "status": "국내 대기",
+      "status": "ok",
       "count": 8,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-28 10:13"
+      "note": "기관 사이트 게시판 확인 (최근 30건 중 ICT 4건) · 사업공고 확인 30건 · 마감·금액은 나라장터 원문 확인 필요"
     },
     {
       "source": "NIA",
@@ -814,7 +814,7 @@
       "via": "기관 사이트",
       "구분": "본공고 사업공고",
       "title": "2026년도 ICT 사업 유공자 포상 추천 후보자 접수",
-      "url": "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/view.do?id=DSP2026005",
+      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancm}&ancmPrg={prg}DSP2026005",
       "agency": "정보통신기획평가원",
       "amount": "미기재",
       "deadline": "2026-12-31",
@@ -834,7 +834,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-15",
       "spec_url": "",
       "spec_title": "",
@@ -964,7 +964,7 @@
       "via": "기관 사이트",
       "구분": "본공고 사업공고",
       "title": "2027년「ICT 학점연계 프로젝트 인턴십」사업 공고",
-      "url": "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/view.do?id=PBD202600000096",
+      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancm}&ancmPrg={prg}PBD202600000096",
       "agency": "정보통신기획평가원",
       "amount": "미기재",
       "deadline": "2027-01-12",
@@ -984,7 +984,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-15",
       "spec_url": "",
       "spec_title": "",
@@ -1489,7 +1489,7 @@
       "via": "기관 사이트",
       "구분": "본공고 사업공고",
       "title": "국제공동연구 네트워킹을 위한 Cooperation Profile 제출 및 Info-Day 참여 안내",
-      "url": "https://www.iitp.kr/web/lay1/program/S1T44C51/iris/view.do?id=PBD202600000087",
+      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancm}&ancmPrg={prg}PBD202600000087",
       "agency": "정보통신기획평가원",
       "amount": "미기재",
       "deadline": "2027-08-31",
@@ -1509,7 +1509,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-15",
       "spec_url": "",
       "spec_title": "",
@@ -1620,7 +1620,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-22",
       "spec_url": "",
       "spec_title": "",
@@ -1731,7 +1731,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
@@ -1768,7 +1768,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",
@@ -1805,7 +1805,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-24",
+      "last_seen": "2026-12-28",
       "first_seen": "2026-12-14",
       "spec_url": "",
       "spec_title": "",

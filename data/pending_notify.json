@@ -1,42 +1,5 @@
 {
-  "updated": "2026-12-28 14:20",
-  "kr_only": false,
-  "bids": [
-    {
-      "id": "iris-025684",
-      "source": "IRIS",
-      "agency": "농림식품기술기획평가원",
-      "title": "2027년 반려동물난치성질환극복기술개발사업 시행계획 공고(본연구,사업화연구)",
-      "base_no": "농림축산식품부 공고 제2026-23호",
-      "notice_no": "농림축산식품부 공고 제2026-23호",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2026-12-29",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=025684&ancmPrg=ancmIng"
-    },
-    {
-      "id": "iris-025680",
-      "source": "IRIS",
-      "agency": "해양수산과학기술진흥원",
-      "title": "2027년도 AI 기반 해사안전 재난·재해 관리시스템 구축사업 신규과제 선정계획 공고",
-      "base_no": "해양수산부 공고 제2026-1618호",
-      "notice_no": "해양수산부 공고 제2026-1618호",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2027-01-29",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=025680&ancmPrg=ancmPre"
-    },
-    {
-      "id": "iris-025577",
-      "source": "IRIS",
-      "agency": "해양수산과학기술진흥원",
-      "title": "2027년 AI기반 바이오데이터·소재통합·활용지원 사업 신규과제 선정계획 공고",
-      "base_no": "KS_2026",
-      "notice_no": "KS_2026_003",
-      "prespec": false,
-      "life": "corrected",
-      "deadline": "2027-02-01",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=025577&ancmPrg=ancmPre"
-    }
-  ]
+  "updated": "2026-12-28 14:47",
+  "kr_only": true,
+  "bids": []
 }

@@ -1,5 +1,30 @@
 {
-  "updated": "2026-12-29 10:10",
-  "kr_only": false,
-  "bids": []
+  "updated": "2026-12-29 10:12",
+  "kr_only": true,
+  "bids": [
+    {
+      "id": "spec-R26BD00320499",
+      "source": "조달청 서울",
+      "agency": "조달청 서울지방조달청",
+      "title": "2027~2029년 정보보호시스템 유지관리 및 보안관제",
+      "base_no": "R26BD00320499",
+      "notice_no": "R26BD00320499",
+      "prespec": true,
+      "life": "active",
+      "deadline": "2027-01-04 23:59",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00320499&fileType=BFDTL&fileSeq=1"
+    },
+    {
+      "id": "spec-R26BD00320497",
+      "source": "조달청 서울",
+      "agency": "조달청 서울지방조달청",
+      "title": "차세대 암표 통합신고시스템 중장기 마스터플랜 수립",
+      "base_no": "R26BD00320497",
+      "notice_no": "R26BD00320497",
+      "prespec": true,
+      "life": "active",
+      "deadline": "2027-01-04 23:59",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00320497&fileType=BFDTL&fileSeq=1"
+    }
+  ]
 }

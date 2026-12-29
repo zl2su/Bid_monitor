@@ -1,5 +1,30 @@
 {
-  "updated": "2026-12-29 10:12",
-  "kr_only": true,
-  "bids": []
+  "updated": "2026-12-29 17:33",
+  "kr_only": false,
+  "bids": [
+    {
+      "id": "d2b-LDA0035-1",
+      "source": "국방전자조달",
+      "agency": "지상작전사령부",
+      "title": "(26I-29) 00부대 드론 실증사업",
+      "base_no": "LDA0035",
+      "notice_no": "LDA0035",
+      "prespec": false,
+      "life": "active",
+      "deadline": "2027-01-19 16:30",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=LDA&anmt_divs=B&anmt_numb=LDA0035&rqst_degr=1&dcsn_numb=58662&csrt_numb=58662&rqst_year=2026&bsic_stat=1&anmt_date=20261229&lv2Divs=1&lv1Divs=PDB&pageDivs=S1"
+    },
+    {
+      "id": "nia-30334",
+      "source": "NIA",
+      "agency": "한국지능정보사회진흥원",
+      "title": "2027년도 모두의AI라운지거점운영(계속)",
+      "base_no": "nia-30334",
+      "notice_no": "",
+      "prespec": true,
+      "life": "active",
+      "deadline": "",
+      "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30334&parentSeq=30334"
+    }
+  ]
 }

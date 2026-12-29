@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-29 17:33",
-  "kr_only": false,
+  "updated": "2026-12-29 17:35",
+  "kr_only": true,
   "bids": [
     {
       "id": "d2b-LDA0035-1",
@@ -25,6 +25,54 @@
       "life": "active",
       "deadline": "",
       "url": "https://www.nia.or.kr/site/nia_kor/ex/bbs/View.do?cbIdx=78336&bcIdx=30334&parentSeq=30334"
+    },
+    {
+      "id": "spec-R26BD00320810",
+      "source": "조달청 서울",
+      "agency": "조달청 서울지방조달청",
+      "title": "국회방송 영상자료 디지털화 사업(2027년~2028년)",
+      "base_no": "R26BD00320810",
+      "notice_no": "R26BD00320810",
+      "prespec": true,
+      "life": "active",
+      "deadline": "2027-01-04 23:59",
+      "url": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00320810&fileType=BFDTL&fileSeq=1"
+    },
+    {
+      "id": "iitp-4643",
+      "source": "IITP",
+      "agency": "정보통신기획평가원",
+      "title": "2027~2028 IITP 정보서비스 운영 유지관리 (재공고)",
+      "base_no": "iitp-4643",
+      "notice_no": "",
+      "prespec": false,
+      "life": "active",
+      "deadline": "",
+      "url": "https://www.iitp.kr/web/lay1/bbs/S1T12C38/A/8/view.do?article_seq=4643"
+    },
+    {
+      "id": "iitp-4642",
+      "source": "IITP",
+      "agency": "정보통신기획평가원",
+      "title": "2027년 정보통신기획평가원 계약 발주 계획",
+      "base_no": "iitp-4642",
+      "notice_no": "",
+      "prespec": false,
+      "life": "active",
+      "deadline": "",
+      "url": "https://www.iitp.kr/web/lay1/bbs/S1T12C38/A/8/view.do?article_seq=4642"
+    },
+    {
+      "id": "iitp-4641",
+      "source": "IITP",
+      "agency": "정보통신기획평가원",
+      "title": "정보시스템 현황 및 정보보호 관리체계 종합진단 용역 (재공고)",
+      "base_no": "iitp-4641",
+      "notice_no": "",
+      "prespec": false,
+      "life": "active",
+      "deadline": "",
+      "url": "https://www.iitp.kr/web/lay1/bbs/S1T12C38/A/8/view.do?article_seq=4641"
     }
   ]
 }

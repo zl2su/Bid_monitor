@@ -1,30 +1,5 @@
 {
-  "updated": "2026-12-30 17:28",
+  "updated": "2026-12-30 10:10",
   "kr_only": false,
-  "bids": [
-    {
-      "id": "d2b-MDS0072-1",
-      "source": "국방전자조달",
-      "agency": "제3707부대",
-      "title": "한미데이터저장유통체계 노후장비 교체사업 금융리스",
-      "base_no": "MDS0072",
-      "notice_no": "MDS0072",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2027-01-05 10:30",
-      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MDS&anmt_divs=B&anmt_numb=MDS0072&rqst_degr=1&dcsn_numb=59021&csrt_numb=59021&rqst_year=2026&bsic_stat=1&anmt_date=20261230&lv2Divs=1&lv1Divs=PDB&cont_mthd=A&pageDivs=S1"
-    },
-    {
-      "id": "iris-025697",
-      "source": "IRIS",
-      "agency": "한국보건산업진흥원",
-      "title": "2027년도 제1차 보건의료기술 연구개발사업 신규지원 대상과제 통합공고",
-      "base_no": "보건복지부공고 제2026-1058호",
-      "notice_no": "보건복지부공고 제2026-1058호",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2027-02-25",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=025697&ancmPrg=ancmIng"
-    }
-  ]
+  "bids": []
 }

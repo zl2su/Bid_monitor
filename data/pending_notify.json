@@ -1,18 +1,5 @@
 {
-  "updated": "2026-12-31 10:12",
+  "updated": "2026-12-31 17:22",
   "kr_only": false,
-  "bids": [
-    {
-      "id": "iris-026117",
-      "source": "IRIS",
-      "agency": "해양수산과학기술진흥원",
-      "title": "2027년 에이전틱 AI 기반 차세대 항만운영 기술개발 신규과제 선정계획 공고",
-      "base_no": "해양수산부 공고 제2026-1649호",
-      "notice_no": "해양수산부 공고 제2026-1649호",
-      "prespec": false,
-      "life": "active",
-      "deadline": "2027-02-02",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId=026117&ancmPrg=ancmPre"
-    }
-  ]
+  "bids": []
 }

@@ -1,156 +1,119 @@
 {
-  "updated": "2026-12-31 17:22",
+  "updated": "2027-01-01 10:14",
   "updated_tz": "KST",
   "first_run": false,
   "total": 36,
   "prespec": 15,
   "new": 1,
-  "closing_soon": 11,
+  "closing_soon": 10,
   "sources": [
     {
       "source": "방위사업청",
-      "status": "error",
+      "status": "ok",
       "count": 1,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "국방부",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 1,
-      "note": "기관 사이트 직접 접속 불가 · 국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기 · 사전규격 1건"
+      "note": "국방부 직할 부대·기관 공고를 기관명으로 분류 · 나라장터 API 정상 · 국방전자조달 API 정상 · 사전규격 1건"
     },
     {
       "source": "국방전자조달",
-      "status": "error",
-      "count": 3,
+      "status": "ok",
+      "count": 4,
       "prespec": 0,
-      "note": "기관 사이트 직접 접속 불가 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 API 정상"
     },
     {
       "source": "조달청 서울",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 8,
-      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 국내 수집 대기 · 사전규격 8건"
+      "note": "나라장터 공고기관 '서울지방조달청'으로 분류 · 나라장터 API 정상 · 사전규격 8건"
     },
     {
       "source": "나라장터",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 2,
-      "note": "기관 사이트 직접 접속 불가 · 사전규격은 국내 수집 대기, 마지막 확인 12-31 10:12 · 나라장터 국내 수집 대기 · 사전규격 2건"
+      "note": "사전규격은 국내 수집 대기, 마지막 확인 12-31 17:22 · 나라장터 API 정상 · 사전규격 2건"
     },
     {
       "source": "ADD",
       "status": "ok",
       "count": 3,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 6건 중 ICT 3건) · 제안서 공모는 국방과학연구소 공모안내에서 수집 · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "국내 수집 대기, 마지막 확인 12-31 17:22 · 기관 사이트 실패: 접속 실패(해외망 차단 추정) · 제안서 공모는 국방과학연구소 공모안내에서 수집 · 나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "ICMTC",
       "status": "국내 대기",
       "count": 0,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-31 10:12"
+      "note": "국내 수집 대기, 마지막 확인 12-31 17:22"
     },
     {
       "source": "군수사",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 국내 수집 대기"
+      "note": "국방전자조달 발주기관 '군수사령부'(육·해·공군)로 분류 · 국방전자조달 API 정상"
     },
     {
       "source": "국기연",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "자체 입찰 게시판 없음(공고는 나라장터·국방전자조달에 게시) · 나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "기품원",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "나라장터 국내 수집 대기 · 국방전자조달 국내 수집 대기"
+      "note": "나라장터 API 정상 · 국방전자조달 API 정상"
     },
     {
       "source": "IITP",
-      "status": "국내 대기",
-      "count": 11,
+      "status": "ok",
+      "count": 10,
       "prespec": 0,
-      "note": "국내 수집 대기, 마지막 확인 12-31 10:12"
+      "note": "기관 사이트 실패: 'NoneType' object has no attribute 'group' · 사업공고 실패: 'NoneType' object has no attribute 'group' · 나라장터 API 정상"
     },
     {
       "source": "NIA",
       "status": "ok",
       "count": 2,
       "prespec": 4,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 5건) · 나라장터 국내 수집 대기 · 사전규격 4건"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 5건) · 나라장터 API 정상 · 사전규격 4건"
     },
     {
       "source": "NIPA",
       "status": "ok",
       "count": 1,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 국내 수집 대기"
+      "note": "기관 사이트 게시판 확인 (최근 10건 중 ICT 1건) · 나라장터 API 정상"
     },
     {
       "source": "KEIT",
-      "status": "error",
+      "status": "ok",
       "count": 0,
       "prespec": 0,
-      "note": "기관 사이트 실패: 접속 실패(해외망 차단 추정) · 나라장터 국내 수집 대기"
+      "note": "기관 사이트 실패: 접속 실패(해외망 차단 추정) · 나라장터 API 정상"
     },
     {
       "source": "IRIS",
       "status": "ok",
       "count": 13,
       "prespec": 0,
-      "note": "기관 사이트 게시판 확인 (최근 63건 중 ICT 19건) · 범부처통합연구지원시스템 사업공고에서 수집"
+      "note": "기관 사이트 게시판 확인 (최근 62건 중 ICT 19건) · 범부처통합연구지원시스템 사업공고에서 수집"
     }
   ],
   "notices": [
-    {
-      "id": "iitp-iris-DSP2026005",
-      "source": "IITP",
-      "via": "기관 사이트",
-      "구분": "본공고 사업공고",
-      "title": "2026년도 ICT 사업 유공자 포상 추천 후보자 접수",
-      "url": "https://www.iris.go.kr/contents/retrieveBsnsAncmView.do?ancmId={ancm}&ancmPrg={prg}DSP2026005",
-      "agency": "정보통신기획평가원",
-      "amount": "미기재",
-      "deadline": "2026-12-31",
-      "posted": "2026-04-20",
-      "notice_no": "DSP2026005",
-      "contract": "",
-      "limits": [],
-      "demand": "",
-      "prespec": false,
-      "base_no": "DSP2026005",
-      "ord": "",
-      "spec_ref": "",
-      "ref_no": "",
-      "bid_refs": [],
-      "rebid": false,
-      "track": "site:IITP_사업공고",
-      "life": "active",
-      "changes": [],
-      "removed_on": "",
-      "last_seen": "2026-12-29",
-      "first_seen": "2026-12-15",
-      "spec_url": "",
-      "spec_title": "",
-      "bid_url": "",
-      "bid_title": "",
-      "rebid_url": "",
-      "rebid_title": "",
-      "is_new": false,
-      "closing_soon": true
-    },
     {
       "id": "nia-30312",
       "source": "NIA",
@@ -177,7 +140,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-24",
       "spec_url": "",
       "spec_title": "",
@@ -695,7 +658,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-30",
       "spec_url": "",
       "spec_title": "",
@@ -732,7 +695,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -771,7 +734,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-23",
       "spec_url": "",
       "spec_title": "",
@@ -790,7 +753,7 @@
       "title": "2027년 정보화장비 통합 유지보수 용역",
       "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=UAC&anmt_divs=A&anmt_numb=UAC0038&rqst_degr=1&dcsn_numb=57215&csrt_numb=57215&rqst_year=2026&bsic_stat=1&anmt_date=20261230&lv2Divs=1&lv1Divs=PDB&cont_mthd=C&pageDivs=S1",
       "agency": "국방출판지원단",
-      "amount": "미기재",
+      "amount": "0.5억원",
       "deadline": "2027-01-08 10:00",
       "posted": "2026-12-30",
       "notice_no": "UAC0038",
@@ -805,11 +768,55 @@
       "bid_refs": [],
       "rebid": false,
       "track": "api:국방전자조달",
+      "life": "corrected",
+      "changes": [
+        {
+          "field": "금액",
+          "from": "미기재",
+          "to": "0.5억원",
+          "detected": "2027-01-01"
+        }
+      ],
+      "removed_on": "",
+      "last_seen": "2027-01-01",
+      "first_seen": "2026-12-30",
+      "spec_url": "",
+      "spec_title": "",
+      "bid_url": "",
+      "bid_title": "",
+      "rebid_url": "",
+      "rebid_title": "",
+      "is_new": false,
+      "closing_soon": false
+    },
+    {
+      "id": "d2b-MDE0003-1",
+      "source": "국방전자조달",
+      "via": "국방전자조달 API",
+      "구분": "본공고 용역",
+      "title": "26년 육본 실증사업(드론) 임차계약",
+      "url": "https://www.d2b.go.kr/pdb/bid/bidAnnounceView.do?dprt_code=MDE&anmt_divs=A&anmt_numb=MDE0003&rqst_degr=1&dcsn_numb=59249&csrt_numb=59249&rqst_year=2026&bsic_stat=1&anmt_date=20261231&lv2Divs=1&lv1Divs=PDB&pageDivs=S1",
+      "agency": "제3공수특전여단",
+      "amount": "미기재",
+      "deadline": "2027-01-12 11:00",
+      "posted": "2026-12-31",
+      "notice_no": "MDE0003",
+      "contract": "협상에의한계약(서류)",
+      "limits": [],
+      "demand": "제3공수특전여단",
+      "prespec": false,
+      "base_no": "MDE0003",
+      "ord": "1",
+      "spec_ref": "",
+      "ref_no": "",
+      "bid_refs": [],
+      "rebid": false,
+      "track": "api:국방전자조달",
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
-      "first_seen": "2026-12-30",
+      "last_seen": "2027-01-01",
+      "first_seen": "2027-01-01",
       "spec_url": "",
       "spec_title": "",
       "bid_url": "",
@@ -853,7 +860,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": false,
+      "is_new": true,
       "closing_soon": false
     },
     {
@@ -956,7 +963,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-29",
       "spec_url": "",
       "spec_title": "",
@@ -993,7 +1000,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1030,7 +1037,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1067,7 +1074,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1104,7 +1111,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1141,7 +1148,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1178,7 +1185,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-15",
       "spec_url": "",
       "spec_title": "",
@@ -1252,7 +1259,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1289,7 +1296,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1326,7 +1333,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1409,10 +1416,22 @@
           "from": "2027-02-15 18:00",
           "to": "2027-02-01 18:00",
           "detected": "2026-12-31"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-01 18:00",
+          "to": "2027-02-15 18:00",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-15 18:00",
+          "to": "2027-02-01 18:00",
+          "detected": "2027-01-01"
         }
       ],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-30",
       "spec_url": "",
       "spec_title": "",
@@ -1651,10 +1670,46 @@
           "from": "2027-02-05",
           "to": "2027-02-01",
           "detected": "2026-12-31"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-01",
+          "to": "2027-02-05",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "차수",
+          "from": "003",
+          "to": "008",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-05",
+          "to": "2027-02-01",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-01",
+          "to": "2027-02-05",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "차수",
+          "from": "003",
+          "to": "007",
+          "detected": "2027-01-01"
+        },
+        {
+          "field": "마감",
+          "from": "2027-02-05",
+          "to": "2027-02-01",
+          "detected": "2027-01-01"
         }
       ],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-28",
       "spec_url": "",
       "spec_title": "",
@@ -1691,7 +1746,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-31",
       "spec_url": "",
       "spec_title": "",
@@ -1699,7 +1754,7 @@
       "bid_title": "",
       "rebid_url": "",
       "rebid_title": "",
-      "is_new": true,
+      "is_new": false,
       "closing_soon": false
     },
     {
@@ -1728,7 +1783,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-30",
       "spec_url": "",
       "spec_title": "",
@@ -1987,7 +2042,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-16",
       "spec_url": "",
       "spec_title": "",
@@ -2024,7 +2079,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-25",
       "spec_url": "",
       "spec_title": "",
@@ -2135,7 +2190,7 @@
       "life": "active",
       "changes": [],
       "removed_on": "",
-      "last_seen": "2026-12-31",
+      "last_seen": "2027-01-01",
       "first_seen": "2026-12-29",
       "spec_url": "",
       "spec_title": "",
